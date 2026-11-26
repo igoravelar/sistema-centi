@@ -27,11 +27,23 @@ body {
   overflow-x: hidden;
 }
 
-/* palco com perspectiva: o box gira levemente conforme o mouse */
+/* palco com perspectiva: o conjunto (login + banner) gira levemente conforme o mouse */
 .palco {
   position: relative;
-  width: min(400px, 100%);
+  width: fit-content;
+  max-width: 100%;
   perspective: 1100px;
+}
+
+/* login e banner colados num bloco só, centralizado na página: uma sombra e um
+   arredondamento para os dois, como no login do ERP */
+.conjunto {
+  display: flex;
+  align-items: stretch;
+  border-radius: 20px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .15);
+  transform-style: preserve-3d;
+  will-change: transform;
 }
 
 /* brilho verde desfocado atrás do canto superior esquerdo do box */
@@ -50,12 +62,11 @@ body {
 
 .cartao {
   position: relative;
+  flex: 0 0 auto;
+  width: min(400px, 100%);
   padding: 55px 30px 0;
   background: #FFFFFF;
-  border-radius: 20px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, .15);
-  transform-style: preserve-3d;
-  will-change: transform;
+  border-radius: 20px 0 0 20px;
 }
 
 .marca-link { display: block; width: fit-content; margin: 0 auto; }
@@ -174,7 +185,7 @@ a:hover { color: #9BC700; }
   top: 20.5px;
   bottom: 0;
   background: #EBF7B9;
-  border-radius: 20px;
+  border-radius: 20px 20px 0 20px;
 }
 .acoes > * { position: relative; }
 
@@ -216,6 +227,89 @@ a:hover { color: #9BC700; }
 }
 .google .g svg { width: 13px; height: 14px; display: block; }
 
+/* banner de eventos: imagem de 371 x 536 px, sempre na mesma proporção e com a
+   altura do box do login. A largura é calculada no script a partir da altura do
+   box, que muda quando o aviso de erro aparece */
+.banner {
+  position: relative;
+  flex: 0 0 auto;
+  width: 371px;
+  overflow: hidden;
+  border-radius: 0 20px 20px 0;
+  background: #1A1A1A;
+}
+
+.banner .trilho {
+  display: flex;
+  height: 100%;
+  transition: transform .45s ease;
+}
+
+.banner .slide { flex: 0 0 100%; height: 100%; display: block; }
+.banner .slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.banner .seta {
+  position: absolute;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin-top: -17px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .78);
+  color: #4D5231;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .2s, background .15s, color .15s;
+}
+.banner .seta svg {
+  width: 16px; height: 16px;
+  fill: none; stroke: currentColor; stroke-width: 2.4;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.banner .seta.ant { left: 12px; }
+.banner .seta.prox { right: 12px; }
+.banner:hover .seta,
+.banner .seta:focus-visible { opacity: 1; }
+.banner .seta:hover { background: #9DBB1D; color: #CCE851; }
+
+/* bolinhas no rodapé do banner: uma por imagem, a atual em branco */
+.banner .pontos {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.banner .pontos button {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .4);
+  cursor: pointer;
+  transition: background .15s, transform .15s;
+}
+.banner .pontos button:hover { background: rgba(255, 255, 255, .75); }
+.banner .pontos button[aria-current="true"] { background: #FFFFFF; transform: scale(1.15); }
+
+/* com uma imagem só, não há o que passar */
+.banner.unico .seta,
+.banner.unico .pontos { display: none; }
+
+/* em tela estreita o banner sai e o login volta a ser um box sozinho */
+@media (max-width: 860px) {
+  .banner { display: none; }
+  .cartao { border-radius: 20px; }
+  .acoes::before { border-radius: 20px; }
+}
+
 .rodape {
   position: absolute;
   left: 0;
@@ -233,6 +327,7 @@ a:hover { color: #9BC700; }
 <div class="palco">
   <div class="brilho" id="brilho" aria-hidden="true"></div>
 
+  <div class="conjunto" id="conjunto">
   <form class="cartao" id="cartao" autocomplete="on" onsubmit="event.preventDefault(); entrar()">
     <a class="marca-link" href="index.html" title="Voltar ao início"><img class="marca" src="assets/img/zarpi/logo-zarpi.svg" alt="Zarpi" width="270" height="60"></a>
 
@@ -267,6 +362,16 @@ a:hover { color: #9BC700; }
       </button>
     </div>
   </form>
+
+  <section class="banner" id="banner" aria-roledescription="carrossel" aria-label="Eventos do Zarpi">
+    <div class="trilho" id="trilho"></div>
+    <button type="button" class="seta ant" aria-label="Banner anterior" onclick="passarBanner(-1)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button type="button" class="seta prox" aria-label="Próximo banner" onclick="passarBanner(1)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="pontos" id="pontos"></div>
+  </section>
+  </div>
 </div>
 
 <p class="rodape">2026 © Zarpi. Todos os direitos reservados.</p>
@@ -302,10 +407,68 @@ function alternarSenha() {
 }
 document.getElementById('olho').innerHTML = OLHO.fechado;
 
+/* banners de eventos do Zarpi: cada um abre o seu link em nova aba. A arte segue o
+   padrão do ERP, 371 x 536 px. Por enquanto as três posições usam o banner de
+   exemplo de files/; para publicar um evento, troque src, alt e href */
+const BANNERS = [
+  { src: '../files/exemplo-banner.jpg', alt: 'CentiCast: Fechamento contábil, 26/11 às 14h', href: 'https://www.centi.com.br' },
+  { src: '../files/exemplo-banner.jpg', alt: 'Banner de exemplo 2', href: 'https://www.centi.com.br' },
+  { src: '../files/exemplo-banner.jpg', alt: 'Banner de exemplo 3', href: 'https://www.centi.com.br' },
+];
+const PROPORCAO_BANNER = 371 / 536;
+const TEMPO_BANNER = 6000;
+let bannerAtual = 0;
+let giroBanner = null;
+
+function montarBanners() {
+  const banner = document.getElementById('banner');
+  document.getElementById('trilho').innerHTML = BANNERS.map((b, i) => `
+    <a class="slide" href="${b.href}" target="_blank" rel="noopener"
+       aria-label="${b.alt}" ${i ? 'tabindex="-1"' : ''}>
+      <img src="${b.src}" alt="${b.alt}" width="371" height="536"></a>`).join('');
+  document.getElementById('pontos').innerHTML = BANNERS.map((b, i) => `
+    <button type="button" aria-label="Banner ${i + 1} de ${BANNERS.length}"
+            onclick="mostrarBanner(${i})"></button>`).join('');
+  banner.classList.toggle('unico', BANNERS.length < 2);
+  mostrarBanner(0);
+
+  /* a largura acompanha a altura do box do login, mantendo a proporção da arte */
+  const cartao = document.getElementById('cartao');
+  new ResizeObserver(() => {
+    banner.style.width = Math.round(cartao.offsetHeight * PROPORCAO_BANNER) + 'px';
+  }).observe(cartao);
+
+  /* troca sozinho, e para enquanto o mouse está em cima */
+  banner.addEventListener('mouseenter', pararGiro);
+  banner.addEventListener('mouseleave', iniciarGiro);
+  iniciarGiro();
+}
+
+function mostrarBanner(i) {
+  bannerAtual = (i + BANNERS.length) % BANNERS.length;
+  document.getElementById('trilho').style.transform = `translateX(${-bannerAtual * 100}%)`;
+  document.querySelectorAll('#trilho .slide').forEach((s, n) => {
+    s.tabIndex = n === bannerAtual ? 0 : -1;
+  });
+  document.querySelectorAll('#pontos button').forEach((p, n) => {
+    p.setAttribute('aria-current', n === bannerAtual);
+  });
+}
+
+function passarBanner(passo) { mostrarBanner(bannerAtual + passo); }
+
+function iniciarGiro() {
+  pararGiro();
+  if (BANNERS.length > 1) giroBanner = setInterval(() => passarBanner(1), TEMPO_BANNER);
+}
+function pararGiro() { clearInterval(giroBanner); }
+
+montarBanners();
+
 /* movimento 3D: o box inclina levemente para o lado do mouse e a sombra e o
    brilho andam ao contrário, dando profundidade; suavizado a cada quadro */
 (function () {
-  const cartao = document.getElementById('cartao');
+  const conjunto = document.getElementById('conjunto');
   const brilho = document.getElementById('brilho');
   const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(hover: hover)').matches;
   if (semMovimento) return;
@@ -318,8 +481,8 @@ document.getElementById('olho').innerHTML = OLHO.fechado;
     atual.x += (alvo.x - atual.x) * .08;
     atual.y += (alvo.y - atual.y) * .08;
     const { x, y } = atual;
-    cartao.style.transform = `translate3d(${x * 10}px, ${y * 6}px, 0) rotateY(${x * 8}deg) rotateX(${-y * 6}deg)`;
-    cartao.style.boxShadow = `${-x * 14}px ${8 - y * 10}px ${20 + Math.abs(x) * 10}px rgba(0, 0, 0, .15)`;
+    conjunto.style.transform = `translate3d(${x * 10}px, ${y * 6}px, 0) rotateY(${x * 8}deg) rotateX(${-y * 6}deg)`;
+    conjunto.style.boxShadow = `${-x * 14}px ${8 - y * 10}px ${20 + Math.abs(x) * 10}px rgba(0, 0, 0, .15)`;
     brilho.style.transform = `translate3d(${-x * 26}px, ${-y * 18}px, 0)`;
     const parado = Math.abs(alvo.x - x) < .001 && Math.abs(alvo.y - y) < .001;
     quadro = parado ? null : requestAnimationFrame(desenhar);
