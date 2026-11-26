@@ -237,6 +237,10 @@ a:hover { color: #9BC700; }
   overflow: hidden;
   border-radius: 0 20px 20px 0;
   background: #1A1A1A;
+  /* o conjunto inclina em 3D; sem achatar o banner, a imagem ficava à frente das
+     setas para o mouse e o hover delas nunca acontecia */
+  transform-style: flat;
+  isolation: isolate;
 }
 
 .banner .trilho {
@@ -263,6 +267,7 @@ a:hover { color: #9BC700; }
   color: #4D5231;
   cursor: pointer;
   opacity: 0;
+  z-index: 2;
   transition: opacity .2s, background .15s, color .15s;
 }
 .banner .seta svg {
@@ -285,6 +290,7 @@ a:hover { color: #9BC700; }
   display: flex;
   justify-content: center;
   gap: 8px;
+  z-index: 2;
 }
 .banner .pontos button {
   width: 10px;
