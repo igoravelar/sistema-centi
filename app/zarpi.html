@@ -41,6 +41,7 @@ body {
   display: flex;
   align-items: stretch;
   border-radius: 20px;
+  background: #FFFFFF;
   box-shadow: 0 8px 20px rgba(0, 0, 0, .15);
   transform-style: preserve-3d;
   will-change: transform;
@@ -235,8 +236,8 @@ a:hover { color: #9BC700; }
   flex: 0 0 auto;
   width: 371px;
   overflow: hidden;
-  border-radius: 0 20px 20px 0;
-  background: #1A1A1A;
+  border-radius: 20px 20px 20px 0;
+  background: #FFFFFF;
   /* o conjunto inclina em 3D; sem achatar o banner, a imagem ficava à frente das
      setas para o mouse e o hover delas nunca acontecia */
   transform-style: flat;
@@ -414,12 +415,13 @@ function alternarSenha() {
 document.getElementById('olho').innerHTML = OLHO.fechado;
 
 /* banners de eventos do Zarpi: cada um abre o seu link em nova aba. A arte segue o
-   padrão do ERP, 371 x 536 px. Por enquanto as três posições usam o banner de
-   exemplo de files/; para publicar um evento, troque src, alt e href */
+   padrão do ERP, 371 x 536 px, e fica em assets/img/zarpi/banners/ (o site publicado
+   só serve a pasta app/). Por enquanto as três posições usam o banner de exemplo;
+   para publicar um evento, troque src, alt e href */
 const BANNERS = [
-  { src: '../files/exemplo-banner.jpg', alt: 'CentiCast: Fechamento contábil, 26/11 às 14h', href: 'https://www.centi.com.br' },
-  { src: '../files/exemplo-banner.jpg', alt: 'Banner de exemplo 2', href: 'https://www.centi.com.br' },
-  { src: '../files/exemplo-banner.jpg', alt: 'Banner de exemplo 3', href: 'https://www.centi.com.br' },
+  { src: 'assets/img/zarpi/banners/exemplo-banner.jpg', alt: 'CentiCast: Fechamento contábil, 26/11 às 14h', href: 'https://www.centi.com.br' },
+  { src: 'assets/img/zarpi/banners/exemplo-banner.jpg', alt: 'Banner de exemplo 2', href: 'https://www.centi.com.br' },
+  { src: 'assets/img/zarpi/banners/exemplo-banner.jpg', alt: 'Banner de exemplo 3', href: 'https://www.centi.com.br' },
 ];
 const PROPORCAO_BANNER = 371 / 536;
 const TEMPO_BANNER = 6000;
