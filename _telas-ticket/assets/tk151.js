@@ -1,8 +1,9 @@
 /* ==========================================================================
    TK151 · Painel de Atendimentos (protótipo)
-   Aba Indicadores: leitura do dia. Aba Atuação: kanban em que o especialista
-   acompanha os atendimentos e entra junto com o analista (botão ATUAR).
-   Os dados são fictícios, gerados com semente fixa: as duas abas leem a mesma
+   Aba Indicadores: leitura do dia. Abas Especialista, Recorrência, Carteira e Analista:
+   kanbans em que o especialista acompanha os atendimentos por visões diferentes
+   e entra junto com o analista (botão ATUAR).
+   Os dados são fictícios, gerados com semente fixa: todas as abas leem a mesma
    lista, então todo filtro vale para as duas.
    ========================================================================== */
 (function () {
@@ -67,7 +68,7 @@ function normal(m, sd) { return m + sd * Math.sqrt(-2 * Math.log(rnd() || 1e-9))
 
 /* "agora" do protótipo: 23/12/2026 às 14:35, andando com o relógio */
 const AGORA_BASE = 14 * 60 + 35;
-/* expediente do suporte: 08:00 às 17:30 (vale para as duas abas) */
+/* expediente do suporte: 08:00 às 17:30 (vale para todas as abas) */
 const EXP_INI = 8 * 60, EXP_FIM = 17 * 60 + 30;
 const T0 = Date.now();
 const agora = () => AGORA_BASE + (Date.now() - T0) / 60000;
@@ -151,6 +152,8 @@ const MARCAS = [
   ['CLIENTE_TROUXE_CAUSA', 'Cliente trouxe a causa', 'CLI', 'positiva', 'O cliente já chegou com a causa identificada.'],
 ].map(([c, n, g, gr, d]) => ({ c, n, g, gr, d }));
 const MK = Object.fromEntries(MARCAS.map(m => [m.c, m]));
+/* marcas que fazem sentido antes de um analista entrar na conversa */
+const SEM_ANALISTA = ['POSSIVEL_DEFEITO', 'PERGUNTA_IGNORADA_VICENTI', 'ATENDIMENTO_EVITAVEL', 'RESPOSTA_EXISTE', 'MUDANCA_ASSUNTO', 'PROBLEMA_ERRADO', 'CLIENTE_TROUXE_CAUSA'];
 const PESO = { critica: 9, atencao: 5, leve: 1, positiva: 0, info: 0 };
 
 const HUMOR = {
@@ -194,6 +197,7 @@ function gerar() {
     let fim = null, ult = null;
     if (st === 'resolvido') fim = Math.min(AGORA_BASE - 3, ini + primeira + Math.round(8 + rnd() * 60));
     if (st === 'inativo') ult = AGORA_BASE - Math.round(42 + rnd() * Math.min(110, idade - 10));
+    if (st === 'inativo') ult = Math.max(ini + primeira + 3, ult);   // a última mensagem nunca vem antes do início
     if (st === 'andamento') ult = AGORA_BASE - Math.round(rnd() * 12);
 
     const vf = !!analista && rnd() < analista.vf;
@@ -206,6 +210,8 @@ function gerar() {
     }
     if (vf) marcas.push('VICENTIFULL_USADO');
     else if (analista && rnd() < .32) marcas.push('USAR_VICENTIFULL');
+    // na fila nenhum analista falou ainda: só ficam as marcas do cliente, do ViCenti e do sistema
+    if (st === 'fila') for (let k = marcas.length - 1; k >= 0; k--) if (!SEM_ANALISTA.includes(marcas[k])) marcas.splice(k, 1);
 
     const humor = pesado(['irritado', 'ansioso', 'neutro', 'satisfeito'], h => ({ irritado: 1.2, ansioso: 2, neutro: 5, satisfeito: st === 'resolvido' ? 3 : 1.2 })[h]);
     L.push({
@@ -223,7 +229,7 @@ function gerar() {
       canal: pesado(['ViCenti', 'Telefone', 'E-mail', 'WhatsApp'], x => ({ ViCenti: 82, Telefone: 11, 'E-mail': 4, WhatsApp: 3 })[x]),
       vf, vfHora: vf ? ini + primeira + 1 + Math.round(rnd() * 6) : null,
       marcas,
-      rodadas: 2 + Math.floor(rnd() * 9),
+      rodadas: (r => st === 'fila' ? 0 : r)(2 + Math.floor(rnd() * 9)),   // rodada = cliente fala e o analista responde
     });
   }
   // dois atendimentos já com outros especialistas, para a coluna não nascer vazia
@@ -263,27 +269,38 @@ const ddmm = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth
 
 /* ------------------------------ estado da tela ------------------------------ */
 const PER_PADRAO = { p: 'dia', de: EXP_INI, ate: EXP_FIM };
+const ABAS_TK = [
+  ['indicadores', 'fa-chart-pie', 'Indicadores'],
+  ['carteira', 'fa-layer-group', 'Carteiras'],
+  ['analista', 'fa-headset', 'Analistas'],
+  ['recorrencia', 'fa-redo-alt', 'Recorrências'],
+  ['geral', 'fa-hands-helping', 'Especialista'],
+];
 const FILTRO_VAZIO = () => ({ mod: [], cart: [], ana: [], ass: [], cli: [], comp: [], mk: [], grp: [], per: { ...PER_PADRAO } });
 const guardado = lerEstado('tk151');
 const E = {
-  aba: guardado ? guardado.aba : 'indicadores',
+  aba: guardado && guardado.aba ? guardado.aba : 'indicadores',
+  selCart: (guardado && guardado.selCart) || [], selAna: (guardado && guardado.selAna) || [], selSt: (guardado && guardado.selSt) || [],
+  vdrop: null, vbusca: '',
   aberto: guardado ? guardado.aberto : false,
   F: guardado ? guardado.F : FILTRO_VAZIO(),
-  drop: null, busca: '', menuAloc: null, stSel: 'online', info: new Set(), recolhidos: new Set(),
+  drop: null, busca: '', menuAloc: null, menuModo: 'aloc', pSt: null, stSel: 'online', info: new Set(), recolhidos: new Set(),
   geral: guardado && guardado.geral === false ? false : true,
   larg: (guardado && guardado.larg) || { e: 340, d: 390 },
 };
 /* atalhos de endereço para revisão: ?aba=atuacao&filtros=1 */
 const URLP = new URLSearchParams(location.search);
 if (URLP.get('aba')) E.aba = URLP.get('aba');
+if (E.aba === 'atuacao') E.aba = 'geral';   // a antiga aba Atuação virou Especialista
+if (!ABAS_TK.some(x => x[0] === E.aba)) E.aba = 'indicadores';
 if (URLP.get('filtros')) E.aberto = URLP.get('filtros') === '1';
 if (guardado && guardado.atuacoes) {
-  guardado.atuacoes.forEach(([id, esp, an, st]) => { const a = TODOS.find(x => x.id === id); if (a) { a.especialista = esp; a.analista = an; a.status = st; } });
+  guardado.atuacoes.forEach(([id, esp, an, st, fim]) => { const a = TODOS.find(x => x.id === id); if (a) { a.especialista = esp; a.analista = an; a.status = st; a.alocado = true; if (fim) a.fim = fim; if (an && ANA[an]) a.carteira = ANA[an].eq; } });
 }
 if (E.F.per && E.F.per.p === 'dia') E.F.per = { ...PER_PADRAO };
 guardarEstadoAoSair('tk151', () => ({
-  aba: E.aba, aberto: E.aberto, F: E.F, geral: E.geral, larg: E.larg,
-  atuacoes: TODOS.filter(a => a.especialista || a.alocado).map(a => [a.id, a.especialista, a.analista, a.status]),
+  aba: E.aba, aberto: E.aberto, F: E.F, geral: E.geral, larg: E.larg, selCart: E.selCart, selAna: E.selAna, selSt: E.selSt,
+  atuacoes: TODOS.filter(a => a.especialista || a.alocado).map(a => [a.id, a.especialista, a.analista, a.status, a.fim || 0]),
 }));
 
 /* ------------------------------ filtros ------------------------------ */
@@ -362,14 +379,12 @@ function montar() {
   RAIZ.innerHTML = `
     <div class="tk-cab">
       <div class="tk-titulo">
-        <h1>Painel de Atendimentos</h1>
-        <div class="tk-sub"><span class="ao-vivo">Ao vivo</span><span>· atualizado às <span id="relogio">${relogio()}</span></span></div>
+        <h1>Painel de Atendimentos</h1><div class="tk-sub"><span class="ao-vivo">Ao vivo</span><span>· atualizado às <span id="relogio">${relogio()}</span></span></div>
       </div>
       <div class="esp"></div>
       <div class="tk-acoes">
         <div class="tk-abas" role="tablist">
-          <button class="tk-aba" data-aba="indicadores" role="tab"><i class="fas fa-chart-pie"></i>Indicadores</button>
-          <button class="tk-aba" data-aba="atuacao" role="tab"><i class="fas fa-hands-helping"></i>Atuação<span class="cont" hidden></span></button>
+          ${ABAS_TK.map(([k, ic, n]) => `<button class="tk-aba" data-aba="${k}" role="tab"><i class="fas ${ic}"></i>${n}</button>`).join('')}
         </div>
         <button class="bt-quad" id="btFiltro"><i class="fas fa-filter"></i><span class="qtd" hidden></span></button>
         <button class="bt-atualizar" id="btAtualizar"><i class="fas fa-sync-alt"></i>Atualizar</button>
@@ -381,13 +396,8 @@ function montar() {
           <div class="sel" data-drop="${c.k}" role="button" tabindex="0"><span class="val"></span><span class="n" hidden></span><i class="fas fa-chevron-down"></i></div></div>`).join('')}
         <div class="fcampo" data-campo="per"><label>Período</label>
           <div class="sel" data-drop="per" role="button" tabindex="0"><i class="fas fa-clock" style="color:var(--v)"></i><span class="val"></span><i class="fas fa-chevron-down"></i></div></div>
-      </div>
-      <div class="tk-marcas">
-        <div class="tit"><i class="fas fa-robot vf"></i>Classificações do VicentiFULL <span style="font-weight:400;color:var(--tx3)">· clique para filtrar; o grupo marca todas as do grupo</span></div>
-        ${GRUPOS.map(g => `<div class="grupo-m">
-          <button class="g" data-grp="${g.k}" data-tip="Atendimentos com qualquer marcação de ${g.n}"><span>${g.n}</span><b></b></button>
-          ${MARCAS.filter(m => m.g === g.k).map(m => `<button class="mk ${m.gr}" data-mk="${m.c}" data-tip="${esc(m.d)}"><span class="ponto ${m.gr}"></span>${esc(m.n)} <b></b></button>`).join('')}
-        </div>`).join('')}
+        <div class="fcampo" data-campo="mk"><label>Classificações do VicentiFULL</label>
+          <div class="sel" data-drop="mk" role="button" tabindex="0"><i class="fas fa-robot" style="color:var(--az)"></i><span class="val"></span><span class="n" hidden></span><i class="fas fa-chevron-down"></i></div></div>
       </div>
     </div></div></div>
     <div class="tk-rolo" id="rolo"><div id="ativos"></div><div class="tk-corpo" id="corpo"></div></div>`;
@@ -400,9 +410,6 @@ function render() {
 
 function renderCab() {
   RAIZ.querySelectorAll('[data-aba]').forEach(b => b.classList.toggle('ativa', b.dataset.aba === E.aba));
-  const n = LA.filter(a => a.status === 'andamento' && !a.especialista && nivelUrg(a) === 'urg').length;
-  const c = RAIZ.querySelector('.tk-aba .cont');
-  c.hidden = !n; c.textContent = n; c.dataset.tip = n + ' atendimento(s) com alerta grave e sem especialista';
   const bf = RAIZ.querySelector('#btFiltro');
   bf.classList.toggle('aberto', E.aberto);
   bf.title = E.aberto ? 'Recolher filtros' : 'Filtrar';
@@ -434,18 +441,25 @@ function renderFiltros() {
   fp.querySelector('.val').textContent = textoPeriodo();
   syncPop(fp, 'per');
 
+  const fm = RAIZ.querySelector('.fcampo[data-campo="mk"]');
+  const sel = [...E.F.grp.map(g => GRUPOS.find(x => x.k === g).n), ...E.F.mk.map(m => MK[m].n)];
+  const vm = fm.querySelector('.val');
+  vm.textContent = !sel.length ? 'Todas as classificações' : sel.length === 1 ? sel[0] : sel[0] + ' e mais ' + (sel.length - 1);
+  vm.classList.toggle('vazio', !sel.length);
+  const nm = fm.querySelector('.n'); nm.hidden = sel.length < 2; nm.textContent = sel.length;
+  syncPop(fm, 'mk');
+}
+/* classificações do VicentiFULL: colunas por grupo, cada marca com a bolinha da gravidade */
+function marcasPopHTML() {
   const base = filtrar(TODOS, 'mk');
-  RAIZ.querySelectorAll('.tk-marcas [data-grp]').forEach(b => {
-    const k = b.dataset.grp;
-    b.querySelector('b').textContent = base.filter(a => a.marcas.some(m => MK[m].g === k)).length;
-    b.classList.toggle('on', E.F.grp.includes(k));
-  });
-  RAIZ.querySelectorAll('.tk-marcas [data-mk]').forEach(b => {
-    const k = b.dataset.mk; const q = base.filter(a => a.marcas.includes(k)).length;
-    b.querySelector('b').textContent = q;
-    b.classList.toggle('on', E.F.mk.includes(k));
-    b.classList.toggle('zero', !q);
-  });
+  return GRUPOS.map(g => {
+    const ms = MARCAS.filter(m => m.g === g.k).map(m => [m, base.filter(a => a.marcas.includes(m.c)).length]);
+    const tot = base.filter(a => a.marcas.some(c => MK[c].g === g.k)).length;
+    return `<div class="col-mk">
+      <button class="g-mk${E.F.grp.includes(g.k) ? ' on' : ''}" data-grp="${g.k}" data-tip="Atendimentos com qualquer marcação de ${g.n}"><span>${g.n}</span><b>${tot}</b></button>
+      ${ms.map(([m, q]) => `<button class="it-mk${E.F.mk.includes(m.c) ? ' on' : ''}${q ? '' : ' zero'}" data-mk="${m.c}" data-tip="${esc(m.d)}"><span class="ponto ${m.gr}"></span><span class="nm">${esc(m.n)}</span><b>${q}</b><i class="fas fa-check ck"></i></button>`).join('')}
+    </div>`;
+  }).join('');
 }
 /* o popover fica no lugar: abrir insere, fechar remove, o resto só troca a lista */
 function syncPop(f, k) {
@@ -453,12 +467,14 @@ function syncPop(f, k) {
   const pop = f.querySelector('.pop');
   if (E.drop !== k) { if (pop) pop.remove(); return; }
   if (!pop) {
-    f.insertAdjacentHTML('beforeend', k === 'per' ? `<div class="pop periodo" data-pop>${periodoHTML()}</div>` : popHTML(k));
+    f.insertAdjacentHTML('beforeend', k === 'per' ? `<div class="pop periodo" data-pop>${periodoHTML()}</div>`
+      : k === 'mk' ? `<div class="pop marcas-pop" data-pop><div class="cols-mk">${marcasPopHTML()}</div><div class="rodape"><button data-limpar-campo="mk">Limpar</button><button data-fechar-drop>Concluir</button></div></div>` : popHTML(k));
     const i = f.querySelector('.pop .busca input');
     if (i) i.focus({ preventScroll: true });   // sem preventScroll o foco rolava a tela para cima
     return;
   }
   if (k === 'per') { pop.innerHTML = periodoHTML(); return; }
+  if (k === 'mk') { pop.querySelector('.cols-mk').innerHTML = marcasPopHTML(); return; }
   const inp = pop.querySelector('[data-busca]'); if (inp && inp.value !== E.busca) inp.value = E.busca;
   const lista = pop.querySelector('.lista'); const st = lista.scrollTop;
   lista.innerHTML = listaHTML(k); lista.scrollTop = st;
@@ -507,7 +523,7 @@ function ativosHTML(L) {
   if (perAtivo()) chips.push(`<span class="chip"><span class="k">Período:</span>${esc(textoPeriodo())}<button data-rm="per|" title="Remover"><i class="fas fa-times"></i></button></span>`);
   E.F.grp.forEach(v => chips.push(`<span class="chip vf"><i class="fas fa-robot" style="color:var(--az)"></i>${esc(rotuloValor('grp', v))}<button data-rm="grp|${v}"><i class="fas fa-times"></i></button></span>`));
   E.F.mk.forEach(v => chips.push(`<span class="chip vf"><span class="ponto ${MK[v].gr}" style="width:7px;height:7px;border-radius:50%;display:inline-block"></span>${esc(MK[v].n)}<button data-rm="mk|${v}"><i class="fas fa-times"></i></button></span>`));
-  const resumo = `<span class="resumo"><b>${L.length}</b> de ${TODOS.length} atendimentos do dia · ${esc(textoPeriodo())}</span>`;
+  const resumo = `<span class="resumo"><i class="far fa-clock"></i>Horário de atendimento hoje: <b>08:00–12:00</b> e <b>13:00–17:30</b></span>`;
   if (!chips.length) return `<div class="tk-ativos"><span class="rot">Visão global · todos os módulos</span><span class="esc"></span>${resumo}</div>`;
   return `<div class="tk-ativos"><span class="rot">Filtrando por</span>${chips.join('')}<button class="limpar" data-limpar>Limpar tudo</button><span class="esc"></span>${resumo}</div>`;
 }
@@ -517,17 +533,19 @@ function ativosHTML(L) {
 function renderCorpo() {
   const rolo = RAIZ.querySelector('#rolo'); const corpo = RAIZ.querySelector('#corpo');
   RAIZ.querySelectorAll(':scope > .menu-aloc').forEach(m => m.remove());
-  const kan = E.aba === 'atuacao';
+  const kan = E.aba !== 'indicadores';
   const mesma = corpo.dataset.vista === E.aba;
   const topo = mesma ? rolo.scrollTop : 0;
   const cols = mesma && kan ? [...corpo.querySelectorAll('.cards')].map(c => c.scrollTop) : [];
   rolo.classList.toggle('kanban-modo', kan);
   corpo.dataset.vista = E.aba;
-  corpo.innerHTML = kan ? kanbanHTML(LA) : indicadoresHTML(LA);
+  corpo.innerHTML = !kan ? indicadoresHTML(LA) : E.aba === 'recorrencia' ? recorrenciaHTML(LA)
+    : E.aba === 'carteira' ? carteiraHTML(LA) : E.aba === 'analista' ? analistaHTML(LA) : kanbanHTML(LA);
   rolo.scrollTop = topo;
   corpo.querySelectorAll('.cards').forEach((c, i) => { if (cols[i]) c.scrollTop = cols[i]; });
-  if (!kan) ligarLinha(LA);
+  if (!kan) desenharLinha(LA);
   if (kan) posicionarMenuAloc();
+  if (E.aba === 'geral') corpo.querySelectorAll('.kanban:not(.junto) .card').forEach(c => { c.draggable = true; });
 }
 /* o menu do Alocar sai de dentro da coluna (que tem rolagem) e flutua por cima da tela */
 function posicionarMenuAloc() {
@@ -561,17 +579,17 @@ function indicadoresHTML(L) {
   return `
   <div class="kpis">
     ${kpi('fa-ticket-alt', '', 'Atendimentos no dia', L.length, `<span class="delta ${delta > 0 ? 'sobe' : 'desce'}"><i class="fas fa-arrow-${delta > 0 ? 'up' : 'down'}"></i>${Math.abs(delta)}%</span> vs. ontem até ${hhmm(agora())}`, sparkHTML(L))}
-    ${kpi('fa-headset', 'az', 'Em andamento agora', andam.length, `${andam.filter(a => a.especialista).length} com especialista · ${L.filter(a => a.status === 'inativo').length} inativos`)}
-    ${kpi('fa-hourglass-half', 've', 'Fila de espera', fila.length, fila.length ? `maior espera ${dur(maiorFila)}` : 'ninguém esperando')}
-    ${kpi('fa-stopwatch', 'la', 'Espera até a 1ª resposta', esperaMedia.toFixed(1).replace('.', ',') + '<small>min</small>', `média de ${atendidos.length} atendimentos`)}
-    ${kpi('fa-robot', 'vi', 'VicentiFULL acionado', vf + `<small>${pct(vf, atendidos.length)}%</small>`, `${sugeridos} vezes sugerido e não usado`)}
+    ${kpi('fa-headset', 'az', 'Em andamento agora', andam.length, `${andam.filter(a => a.especialista).length} com especialista · ${L.filter(a => a.status === 'inativo').length} inativos`, sparkHora(serieDia(L, 'andam', andam.length), '#3E7FD0', v => `${v} em andamento`, 'andam'))}
+    ${kpi('fa-hourglass-half', 've', 'Fila de espera', fila.length, fila.length ? `maior espera ${dur(maiorFila)}` : 'ninguém esperando', sparkHora(serieDia(L, 'fila', fila.length), '#C8432F', v => `${v} na fila`, 'fila'))}
+    ${kpi('fa-stopwatch', 'la', 'Espera até a 1ª resposta', esperaMedia.toFixed(1).replace('.', ',') + '<small>min</small>', `média de ${atendidos.length} atendimentos`, sparkHora(serieDia(L, 'espera'), '#E0812C', v => `espera média de ${String(v).replace('.', ',')} min na hora`, 'espera'))}
+    ${kpi('fa-robot', 'vi', 'VicentiFULL acionado', vf + `<small>${pct(vf, atendidos.length)}%</small>`, `${sugeridos} vezes sugerido e não usado`, sparkHora(serieDia(L, 'vf'), '#8A63C9', v => `${v} acionamento${v === 1 ? '' : 's'} na hora`, 'vf'))}
   </div>
 
   <div class="grade" style="margin-top:16px">
-    <div class="cartao c8">
+    <div class="cartao c8 vol">
       <div class="cab-c"><h3><span class="ic"><i class="fas fa-chart-area"></i></span>Volume de atendimentos por hora</h3><span class="esp"></span>
         <div class="legenda"><span><i class="ln" style="background:#7FA21C"></i>Hoje</span><span><i class="ln" style="background:#3E7FD0"></i>Ontem</span><span style="color:#9EA393"><i class="ln tr"></i><span style="color:var(--tx2)">Anteontem</span></span></div></div>
-      <div id="linha">${linhaSVG(L)}</div>
+      <div id="linha" class="linha-box"></div>
     </div>
     <div class="cartao c4">
       <div class="cab-c"><h3><span class="ic"><i class="fas fa-tachometer-alt"></i></span>Ritmo do dia</h3></div>
@@ -619,7 +637,7 @@ function indicadoresHTML(L) {
     </div>
 
     <div class="cartao c12">
-      <div class="cab-c"><h3><span class="ic az"><i class="fas fa-tags"></i></span>O que o VicentiFULL marcou hoje</h3><span class="esp"></span><span class="nota">clique numa marcação para filtrar as duas abas</span></div>
+      <div class="cab-c"><h3><span class="ic az"><i class="fas fa-tags"></i></span>O que o VicentiFULL marcou hoje</h3><span class="esp"></span><span class="nota">clique numa marcação para filtrar todas as abas</span></div>
       ${marcasDiaHTML(L)}
     </div>
   </div>`;
@@ -639,7 +657,21 @@ function series(L) {
     { n: 'Anteontem', c: '#9EA393', d: ANTEONTEM.map(v => Math.round(v * f)), tr: true },
   ];
 }
-const LW = 760, LH = 230, LP = { l: 34, r: 12, t: 12, b: 28 };
+let LW = 760, LH = 230; const LP = { l: 30, r: 10, t: 18, b: 24 };
+/* o gráfico é desenhado no tamanho real da caixa (texto sem ampliar); a altura da linha vem do card Ritmo do dia */
+let linhaDados = null, linhaObs = null;
+function desenharLinha(L) {
+  linhaDados = L;
+  const box = RAIZ.querySelector('#linha'); if (!box) return;
+  const pinta = () => {
+    const w = Math.round(box.clientWidth), h = Math.round(box.clientHeight); if (!w || !h) return;
+    if (box.firstElementChild && w === LW && h === LH) return;
+    LW = w; LH = h; box.innerHTML = linhaSVG(linhaDados); ligarLinha(linhaDados);
+  };
+  if (linhaObs) linhaObs.disconnect();
+  linhaObs = new ResizeObserver(pinta); linhaObs.observe(box);
+  LW = 0; pinta();
+}
 function linhaSVG(L) {
   const S = series(L);
   const max = Math.max(4, ...S.flatMap(s => s.d.filter(v => v != null)));
@@ -651,13 +683,13 @@ function linhaSVG(L) {
   const eixoX = HORAS.map((h, i) => `<text class="eixo" x="${X(i)}" y="${LH - 8}" text-anchor="middle">${String(h).padStart(2, '0')}h</text>`).join('');
   const hoje = S[0].d; const ult = hoje.reduce((k, v, i) => v != null ? i : k, 0);
   const area = caminho(hoje) + ` L${X(ult)},${Y(0)} L${X(0)},${Y(0)} Z`;
-  return `<svg class="linha-svg" viewBox="0 0 ${LW} ${LH}" style="height:auto" role="img" aria-label="Volume de atendimentos por hora: hoje, ontem e anteontem">
+  return `<svg class="linha-svg" viewBox="0 0 ${LW} ${LH}" role="img" aria-label="Volume de atendimentos por hora: hoje, ontem e anteontem">
     <defs><linearGradient id="gHoje" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9C95C" stop-opacity=".35"/><stop offset="1" stop-color="#A9C95C" stop-opacity="0"/></linearGradient></defs>
     ${grade}${eixoX}
     <path d="${area}" fill="url(#gHoje)"/>
-    ${S.slice().reverse().map(s => `<path d="${caminho(s.d)}" fill="none" stroke="${s.c}" stroke-width="${s.n === 'Hoje' ? 2.5 : 2}" stroke-linecap="round" ${s.tr ? 'stroke-dasharray="4 4"' : ''}/>`).join('')}
-    <circle cx="${X(ult)}" cy="${Y(hoje[ult])}" r="5" fill="#7FA21C" stroke="#fff" stroke-width="2"/>
-    <text x="${X(ult) + 9}" y="${Y(hoje[ult]) - 8}" font-size="11.5" font-weight="700" fill="#2F3428">${hoje[ult]} agora</text>
+    ${S.slice().reverse().map(s => `<path d="${caminho(s.d)}" fill="none" stroke="${s.c}" stroke-width="${s.n === 'Hoje' ? 2 : 1.6}" stroke-linecap="round" ${s.tr ? 'stroke-dasharray="4 4"' : ''}/>`).join('')}
+    <circle cx="${X(ult)}" cy="${Y(hoje[ult])}" r="4" fill="#7FA21C" stroke="#fff" stroke-width="2"/>
+    <text x="${X(ult) + 9}" y="${Y(hoje[ult]) - 7}" font-size="11" font-weight="700" fill="#2F3428">${hoje[ult]} agora</text>
     <g id="cruz" style="display:none"><line class="cruz" y1="${LP.t}" y2="${LH - LP.b}"/>${S.map((s, k) => `<circle r="4.5" fill="${s.c}" stroke="#fff" stroke-width="2" data-k="${k}"/>`).join('')}</g>
     <rect id="alvoLinha" x="${LP.l}" y="0" width="${LW - LP.l - LP.r}" height="${LH - LP.b}" fill="transparent"/>
   </svg>`;
@@ -749,6 +781,43 @@ function trocarListaAna() {
   }, 160);
 }
 /* minigráfico ao lado do total: os últimos 30 dias; o clique abre o gráfico em barras */
+/* evolução do dia para os totalizadores: de 30 em 30 min, das 08:00 até agora */
+function serieDia(L, tipo, atual) {
+  const fim = Math.min(agora(), EXP_FIM); const out = [];
+  for (let t = EXP_INI + 30; t <= fim + 29; t += 30) {
+    const tt = Math.min(t, fim);
+    let v;
+    if (tipo === 'andam') v = L.filter(a => a.primeira != null && a.ini + a.primeira <= tt && (a.fim == null || a.fim > tt) && (a.status !== 'inativo' || a.ult > tt)).length;
+    else if (tipo === 'fila') v = L.filter(a => a.ini <= tt && (a.primeira == null || a.ini + a.primeira > tt)).length;
+    else if (tipo === 'vf') v = L.filter(a => a.vf && a.vfHora > tt - 60 && a.vfHora <= tt).length;
+    else { const g = L.filter(a => a.primeira != null && a.ini > tt - 60 && a.ini <= tt); v = g.length ? Math.round(soma(g, a => a.primeira) / g.length * 10) / 10 : 0; }
+    out.push({ t: tt, v });
+    if (tt === fim) break;
+  }
+  // o ponto de agora é o próprio número do card
+  if (atual != null && out.length) out[out.length - 1].v = atual;
+  return out;
+}
+/* minigráfico com dica por ponto: hora, valor e quanto subiu ou caiu desde o ponto anterior */
+const SERIES_DIA = {};
+function sparkHora(S, cor, txt, tipo) {
+  if (tipo) SERIES_DIA[tipo] = S;
+  if (S.length < 2) return '';
+  const W = 70, H = 26, mx = Math.max(1, ...S.map(x => x.v));
+  const X = i => 2 + i * (W - 4) / (S.length - 1), Y = v => H - 3 - v / mx * (H - 6);
+  const pts = S.map((x, i) => `${X(i).toFixed(1)},${Y(x.v).toFixed(1)}`).join(' ');
+  const passo = (W - 4) / (S.length - 1);
+  const alvos = S.map((x, i) => {
+    const d = i ? Math.round((x.v - S[i - 1].v) * 10) / 10 : 0;
+    const var_ = !i ? '' : d > 0 ? ` · <b class='sobe-t'>▲ subiu ${String(d).replace('.', ',')}</b>` : d < 0 ? ` · <b class='cai-t'>▼ caiu ${String(-d).replace('.', ',')}</b>` : ' · estável';
+    return `<rect x="${(X(i) - passo / 2).toFixed(1)}" y="0" width="${passo.toFixed(1)}" height="${H}" fill="transparent" data-tip="<b>${hhmm(x.t)}</b> · ${txt(x.v)}${var_}${tipo ? '<br><small>clique para ver o gráfico do dia</small>' : ''}"/>`;
+  }).join('');
+  const u = S[S.length - 1];
+  const tag = tipo ? `button class="spark-bt" data-dia="${tipo}"` : 'span class="spark-bt fixo"';
+  return `<${tag}><svg class="spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+    <polyline points="${pts}" fill="none" stroke="${cor}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${X(S.length - 1)}" cy="${Y(u.v)}" r="2.6" fill="${cor}"/>${alvos}</svg></${tag.split(' ')[0]}>`;
+}
 function sparkHTML(L) {
   const d = serie30(L).map(x => x.v);
   const W = 70, H = 26, mx = Math.max(1, ...d);
@@ -799,14 +868,89 @@ function abrirTrinta() {
         <div><small>Maior dia</small><b class="num">${maior.v}</b><span>${NOMES_DIA[maior.d.getDay()]} ${ddmm(maior.d)}</span></div>
         <div><small>Hoje até agora</small><b class="num">${S[S.length - 1].v}</b><span>${pct(S[S.length - 1].v, media)}% da média</span></div>
       </div>
-      <div class="legenda" style="justify-content:flex-end;margin:4px 0 6px">
-        <span><i class="qd" style="background:#A9C95C"></i>Dia útil</span><span><i class="qd" style="background:#DCE7C0"></i>Fim de semana</span>
-        <span><i class="qd" style="background:#7FA21C"></i>Hoje (parcial)</span><span><i class="ln tr" style="color:#5C6A35"></i>Média dos dias úteis</span></div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Atendimentos por dia nos últimos 30 dias">
         ${grade}${barras}
         <line x1="${P.l}" x2="${W - P.r}" y1="${ym}" y2="${ym}" stroke="#5C6A35" stroke-width="1.5" stroke-dasharray="5 4" pointer-events="none"/>
         
       </svg>
+      <div class="legenda leg-modal">
+        <span><i class="qd" style="background:#A9C95C"></i>Dia útil</span><span><i class="qd" style="background:#DCE7C0"></i>Fim de semana</span>
+        <span><i class="qd" style="background:#7FA21C"></i>Hoje (parcial)</span><span><i class="ln tr" style="color:#5C6A35"></i>Média dos dias úteis</span></div>
+    </div></div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-fechar-modal]')) m.remove(); });
+}
+/* modal: barras do dia de meia em meia hora, para os totalizadores com minigráfico de horas */
+const DIA_CFG = {
+  andam: { t: 'Em andamento ao longo do dia', un: v => `${v} em andamento`, cor: '#3E7FD0', claro: '#AFCBEF', nm: 'Em andamento',
+    sub: 'quantos atendimentos estavam em curso a cada meia hora' },
+  fila: { t: 'Fila de espera ao longo do dia', un: v => `${v} na fila`, cor: '#C8432F', claro: '#EDB8AE', nm: 'Na fila',
+    sub: 'quantos clientes esperavam atendimento a cada meia hora' },
+  espera: { t: 'Espera até a 1ª resposta ao longo do dia', un: v => `${String(v).replace('.', ',')} min de espera média`, cor: '#E0812C', claro: '#F4CDA2', nm: 'Espera média', dec: true, min: true,
+    sub: 'espera média dos atendimentos iniciados na última hora, a cada meia hora' },
+  vf: { t: 'VicentiFULL acionado ao longo do dia', un: v => `${v} acionamento${v === 1 ? '' : 's'} na última hora`, cor: '#8A63C9', claro: '#CDBBEA', nm: 'Acionamentos',
+    sub: 'acionamentos do VicentiFULL na última hora, a cada meia hora' },
+};
+function abrirDia(tipo) {
+  const c = DIA_CFG[tipo], S = SERIES_DIA[tipo];
+  if (!c || !S || !S.length) return;
+  const fmt = v => c.dec ? String(Math.round(v * 10) / 10).replace('.', ',') : String(Math.round(v));
+  const comV = S.filter(x => x.v > 0 || !c.min);
+  const media = comV.length ? soma(comV, x => x.v) / comV.length : 0;
+  const pico = S.reduce((m, x) => x.v > m.v ? x : m, { v: -1 });
+  const menor = comV.reduce((m, x) => x.v < m.v ? x : m, { v: Infinity });
+  const u = S[S.length - 1], ant = S[S.length - 2];
+  const W = 940, H = 300, P = { l: 40, r: 14, t: 26, b: 42 };
+  const mx = Math.max(c.dec ? 2 : 4, ...S.map(x => x.v), media);
+  const passoY = [1, 2, 5, 10, 20, 25, 50, 100].find(p => mx / p <= 5) || 100;
+  const topo = Math.ceil(mx / passoY) * passoY;
+  const passo = (W - P.l - P.r) / S.length, bw = Math.min(46, passo - 8);
+  const Y = v => P.t + (1 - v / topo) * (H - P.t - P.b);
+  const barra = (x, y, w, h) => h <= 0 ? '' : `M${x},${y + h} V${y + Math.min(4, h)} Q${x},${y} ${x + Math.min(4, w / 2)},${y} H${x + w - Math.min(4, w / 2)} Q${x + w},${y} ${x + w},${y + Math.min(4, h)} V${y + h} Z`;
+  const linhas = []; for (let v = 0; v <= topo; v += passoY) linhas.push(v);
+  const grade = linhas.map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#EEF1E8"/><text x="${P.l - 8}" y="${Y(v) + 3.5}" text-anchor="end" font-size="10.5" fill="#9EA393">${v}</text>`).join('');
+  /* faixa do intervalo de almoço (12:00–13:00): as barras das 12:30 e 13:00 caem dentro dele */
+  const iA = S.findIndex(x => x.t > 12 * 60), iB = S.findIndex(x => x.t > 13 * 60);
+  const almoco = iA >= 0 ? (() => { const x0 = P.l + iA * passo, x1 = P.l + (iB < 0 ? S.length : iB) * passo;
+    return `<rect x="${x0}" y="${P.t - 14}" width="${x1 - x0}" height="${H - P.t - P.b + 14}" fill="#F4F5F0" rx="6"/>
+      <text x="${(x0 + x1) / 2}" y="${P.t - 3}" text-anchor="middle" font-size="9.5" fill="#9EA393" letter-spacing=".04em">ALMOÇO</text>`; })() : '';
+  const barras = S.map((x, i) => {
+    const bx = P.l + i * passo + (passo - bw) / 2, y = Y(x.v), agoraB = i === S.length - 1;
+    const d = i ? Math.round((x.v - S[i - 1].v) * 10) / 10 : 0;
+    const var_ = !i ? '' : d > 0 ? ` · <b class='sobe-t'>▲ subiu ${fmt(d)}</b>` : d < 0 ? ` · <b class='cai-t'>▼ caiu ${fmt(-d)}</b>` : ' · estável';
+    const tip = `<b>${agoraB ? 'agora · ' : ''}${hhmm(x.t)}</b><br>${c.un(fmt(x.v))}${var_}`;
+    const rot = agoraB || x === pico;
+    return `<g data-tip="${esc(tip)}"><rect x="${P.l + i * passo}" y="${P.t}" width="${passo}" height="${H - P.t - P.b}" fill="transparent"/>
+      <path d="${barra(bx, y, bw, Y(0) - y)}" fill="${agoraB ? c.cor : c.claro}"/>
+      ${rot ? `<text x="${bx + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#2F3428">${fmt(x.v)}</text>` : ''}
+      <text x="${bx + bw / 2}" y="${H - P.b + 16}" text-anchor="middle" font-size="10.5" fill="${agoraB ? '#2F3428' : '#9EA393'}" font-weight="${agoraB ? 700 : 400}">${hhmm(x.t)}</text>
+      ${agoraB ? `<text x="${bx + bw / 2}" y="${H - P.b + 30}" text-anchor="middle" font-size="9" fill="#B4B9AA">agora</text>` : ''}</g>`;
+  }).join('');
+  const ym = Y(media);
+  const dU = ant ? Math.round((u.v - ant.v) * 10) / 10 : 0;
+  const varU = !ant ? '' : dU > 0 ? `<span class="sobe-k">▲ ${fmt(dU)} desde ${hhmm(ant.t)}</span>` : dU < 0 ? `<span class="cai-k">▼ ${fmt(-dU)} desde ${hhmm(ant.t)}</span>` : `<span>estável desde ${hhmm(ant.t)}</span>`;
+  const un = c.min ? '<small> min</small>' : '';
+  const m = document.createElement('div');
+  m.className = 'tk-modal';
+  m.innerHTML = `<div class="caixa-m trinta dia-${tipo}" role="dialog" aria-modal="true">
+    <div class="topo"><div>
+      <h2>${c.t}</h2>
+      <div class="meta">Hoje, de ${hhmm(EXP_INI)} até ${hhmm(u.t)} · ${c.sub}${qtdFiltros() ? ' · <b>com os filtros aplicados</b>' : ''}</div>
+    </div><span class="esp"></span><button class="fechar" data-fechar-modal title="Fechar"><i class="fas fa-times"></i></button></div>
+    <div class="trinta-corpo">
+      <div class="trinta-kpis">
+        <div><small>Agora · ${hhmm(u.t)}</small><b class="num">${fmt(u.v)}${un}</b>${varU}</div>
+        <div><small>Pico do dia</small><b class="num">${fmt(pico.v)}${un}</b><span>às ${hhmm(pico.t)}</span></div>
+        <div><small>Média do dia</small><b class="num">${fmt(media)}${un}</b></div>
+        <div><small>Menor${c.min ? ' espera' : ' valor'}</small><b class="num">${menor.v === Infinity ? '—' : fmt(menor.v) + un}</b>${menor.v === Infinity ? '' : `<span>às ${hhmm(menor.t)}</span>`}</div>
+      </div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="${esc(c.t)}">
+        ${almoco}${grade}${barras}
+        <line x1="${P.l}" x2="${W - P.r}" y1="${ym}" y2="${ym}" stroke="#5C6A35" stroke-width="1.5" stroke-dasharray="5 4" pointer-events="none"/>
+      </svg>
+      <div class="legenda leg-modal">
+        <span><i class="qd" style="background:${c.claro}"></i>${c.nm} a cada 30 min</span><span><i class="qd" style="background:${c.cor}"></i>Agora</span>
+        <span><i class="qd" style="background:#ECEEE6"></i>Intervalo de almoço</span><span><i class="ln tr" style="color:#5C6A35"></i>Média do dia</span></div>
     </div></div>`;
   document.body.appendChild(m);
   m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-fechar-modal]')) m.remove(); });
@@ -885,7 +1029,7 @@ function marcasDiaHTML(L) {
 }
 const vazio = t => `<div style="padding:26px 10px;text-align:center;color:var(--tx3)"><i class="fas fa-inbox" style="font-size:20px;display:block;margin-bottom:8px;opacity:.6"></i>${t}</div>`;
 
-/* ============================ ABA 2 · ATUAÇÃO ============================ */
+/* ============================ KANBANS (Especialista, Recorrência, Carteira, Analista) ============================ */
 /* o que é cada etapa: aparece ao clicar no "i" da barra de título */
 const ETAPAS = {
   fila: { t: 'Fila de espera', ic: 'fa-hourglass-half', vz: 'Ninguém na fila agora.',
@@ -893,18 +1037,68 @@ const ETAPAS = {
   inativos: { t: 'Inativos', ic: 'fa-pause-circle', vz: 'Nenhum atendimento parado.',
     info: 'Atendimentos que já têm analista, mas estão sem nenhuma mensagem há mais de 40 minutos. Pode ser o cliente que deixou de responder ou o analista que não voltou à conversa. Vale conferir e, se for o caso, ATUAR para destravar.' },
   andamento: { t: 'Em andamento', ic: 'fa-comments', vz: 'Nenhum atendimento em andamento.',
-    info: 'Conversas ativas entre analista e cliente. A ordem segue a urgência calculada pelo VicentiFULL, que soma as marcações graves, o ânimo do cliente e o tempo. Os primeiros cards de cada carteira são os que mais pedem um especialista; ATUAR coloca você junto com o analista.' },
+    info: 'Conversas ativas entre analista e cliente. A ordem segue a urgência calculada pelo VicentiFULL, que soma as marcações graves, o ânimo do cliente e o tempo. Os primeiros cards são os que mais pedem um especialista; ATUAR coloca você junto com o analista.' },
   especialista: { t: 'Atuação especialista', ic: 'fa-hands-helping', vz: 'Clique em <b>ATUAR</b> num atendimento para entrar junto com o analista.',
     info: 'Atendimentos em que um especialista entrou junto com o analista. O card mostra quem está atuando e com quem. A conversa interna serve para orientar o analista sem o cliente ver, e Encerrar atuação devolve o caso para Em andamento.' },
   resolvidos: { t: 'Resolvidos', ic: 'fa-check-circle', vz: 'Nenhum atendimento resolvido.',
     info: 'Atendimentos encerrados hoje, do mais recente para o mais antigo, com o tempo total e a principal marcação do VicentiFULL. Serve para revisar a condução dos casos e reconhecer as boas práticas da equipe.' },
+  rec1: { t: 'Funcionalidade', ic: 'fa-cubes', vz: 'Nenhuma funcionalidade com chamados de vários clientes.',
+    info: 'A mesma funcionalidade chamando o suporte por vários clientes diferentes nos últimos 7 dias. É o sinal de que o problema está no sistema ou na forma de usar a tela, não num cliente só: vale um artigo, um aviso ou um chamado para o produto.' },
+  rec2: { t: 'Cliente', ic: 'fa-building', vz: 'Nenhum cliente voltou ao suporte nesta semana.',
+    info: 'Clientes que voltaram ao suporte mais de uma vez nos últimos 7 dias, por qualquer assunto. Mostra quem está com dificuldade geral no sistema e pode pedir um contato da carteira ou um treinamento.' },
+  rec3: { t: 'Atendimento', ic: 'fa-sync-alt', vz: 'Nenhum cliente voltou com o mesmo assunto.',
+    info: 'O mesmo cliente voltou com o mesmo assunto nos últimos 30 dias. Indica que o atendimento anterior não resolveu de vez, e é o caso em que mais vale um especialista revisar a orientação dada.' },
+  reab: { t: 'Reabertos do dia', ic: 'fa-folder-open', vz: 'Nenhum TK reaberto hoje.',
+    info: 'TKs que tinham sido encerrados e foram reabertos hoje, com o TK de origem. O cliente achou que o problema não foi resolvido: confira a condução do atendimento anterior antes de responder.' },
 };
 
+/* barra de duas partes: em curso (escuro) e encerrados (claro) */
+/* contador "X de Y": encerrados de todos os atendimentos da coluna */
+const nDe = (fim, tot) => ({ n: `${fim} de ${tot}`, nTip: `${fim} ${fim === 1 ? 'encerrado' : 'encerrados'} de ${tot} ${tot === 1 ? 'atendimento' : 'atendimentos'}` });
+const legHTML = sub => `<div class="seg-k so-leg"><div class="leg-k">${sub}</div></div>`;
+function segHTML(curso, fim, sub) {
+  const tot = curso + fim;
+  const parte = (n, c, t) => n ? `<span class="${c}" style="flex:${n}" data-tip="${n} ${t}">${n}</span>` : '';
+  return `<div class="seg-k">${tot ? `<div class="seg">${parte(curso, 'cur', curso === 1 ? 'em curso' : 'em curso')}${parte(fim, 'fim', fim === 1 ? 'encerrado' : 'encerrados')}</div>` : '<div class="seg"><span class="zero">sem atendimentos</span></div>'}${sub ? `<div class="leg-k">${sub}</div>` : ''}</div>`;
+}
+/* caixa genérica: barra de título, explicação recolhível (quando há), barra de partes e corpo com rolagem */
+function caixaBase(o) {
+  const info = o.info && E.info.has(o.k);
+  return `<div class="caixa ${o.cls || o.k}">
+    <div class="cab-k"><span class="ic"><i class="fas ${o.ic}"></i></span><h3 title="${esc(o.tTxt || '')}">${o.t}</h3><span class="esp"></span>
+      ${o.info ? `<button class="bt-info${info ? ' on' : ''}" data-info="${o.k}" title="${info ? 'Fechar explicação' : 'O que é esta etapa'}" aria-expanded="${!!info}"><i class="fas ${info ? 'fa-times' : 'fa-info'}"></i></button>` : ''}
+      <span class="n num"${o.nTip ? ` data-tip="${o.nTip}"` : ''}>${o.n}</span></div>
+    ${o.info ? `<div class="info-k${info ? ' aberto' : ''}"><div><p>${o.info}</p></div></div>` : ''}
+    ${o.seg || ''}
+    <div class="cards">${o.corpo}</div></div>`;
+}
+/* grupo recolhível dentro da caixa */
+function grupoHTML(id, rot, n, itens, o = {}) {
+  const rec = o.fechado ? !E.recolhidos.has('+' + id) : E.recolhidos.has(id);
+  return `<div class="grupo-k${rec ? ' recolhido' : ' pronto'}${o.cls ? ' ' + o.cls : ''}" data-grupo="${id}"${o.fechado ? ' data-fechado' : ''}>
+    <button class="cab-g" data-grupo-bt="${id}" title="${rec ? 'Expandir' : 'Recolher'}"><i class="fas ${o.ic || 'fa-layer-group'} lay"></i><span class="nm">${rot}</span>${o.meta ? `<span class="meta-g">${o.meta}</span>` : ''}<span class="linha-g"></span><span class="n-g num">${n}</span><i class="fas fa-chevron-down chev"></i></button>
+    <div class="corpo-g"><div class="lista-g">${itens}</div></div>
+  </div>`;
+}
+function caixaHTML(k, lista, fn) {
+  const e = ETAPAS[k];
+  return caixaBase({ k, ic: e.ic, t: e.t, n: lista.length, info: e.info, corpo: lista.length ? lista.map(fn).join('') : `<div class="vazio">${e.vz}</div>` });
+}
+function cardPorStatus(a, t) {
+  if (a.status === 'fila') return cardHTML(a, 'fila', t);
+  if (a.status === 'inativo') return cardComp(a, 'inativo', t);
+  if (a.status === 'resolvido') return cardComp(a, 'resolvido', t);
+  return cardHTML(a, a.especialista ? 'esp' : 'andamento', t);
+}
+const etapaDe = a => a.status === 'fila' ? 'fila' : a.status === 'inativo' ? 'inativos' : a.status === 'resolvido' ? 'resolvidos' : a.especialista ? 'especialista' : 'andamento';
+const ordemUrg = (a, b) => urg(b) - urg(a) || a.ini - b.ini;
+
+/* ---------- Especialista (antiga Geral): tudo, sem divisão por carteira ---------- */
 function kanbanHTML(L) {
   const t = agora();
   const fila = L.filter(a => a.status === 'fila').sort((a, b) => a.ini - b.ini);
   const inat = L.filter(a => a.status === 'inativo').sort((a, b) => a.ult - b.ult);
-  const andam = L.filter(a => a.status === 'andamento' && !a.especialista).sort((a, b) => urg(b) - urg(a) || a.ini - b.ini);
+  const andam = L.filter(a => a.status === 'andamento' && !a.especialista).sort(ordemUrg);
   const esp = L.filter(a => a.status === 'andamento' && a.especialista).sort((a, b) => (b.especialista === EU) - (a.especialista === EU) || urg(b) - urg(a));
   const res = L.filter(a => a.status === 'resolvido').sort((a, b) => b.fim - a.fim);
   return `<div class="kanban">
@@ -914,25 +1108,184 @@ function kanbanHTML(L) {
     <div class="col">${caixaHTML('resolvidos', res, a => cardComp(a, 'resolvido', t))}</div>
   </div>`;
 }
-/* caixa da etapa: barra de título forte, explicação recolhível e cards agrupados por carteira
-   (a ordem de cada etapa se mantém dentro do grupo) */
-function caixaHTML(k, lista, fn) {
-  const e = ETAPAS[k]; const info = E.info.has(k);
-  const grupos = {};
-  lista.forEach(a => { (grupos[a.carteira] = grupos[a.carteira] || []).push(a); });
-  const corpo = lista.length ? Object.keys(grupos).sort().map(c => {
-    const id = k + '|' + c; const rec = E.recolhidos.has(id);
-    return `<div class="grupo-k${rec ? ' recolhido' : ' pronto'}" data-grupo="${id}">
-      <button class="cab-g" data-grupo-bt="${id}" title="${rec ? 'Expandir' : 'Recolher'} ${c}"><i class="fas fa-layer-group lay"></i><span class="nm">${c}</span><span class="linha-g"></span><span class="n-g num">${grupos[c].length}</span><i class="fas fa-chevron-down chev"></i></button>
-      <div class="corpo-g"><div class="lista-g">${grupos[c].map(fn).join('')}</div></div>
-    </div>`;
-  }).join('') : `<div class="vazio">${e.vz}</div>`;
-  return `<div class="caixa ${k}">
-    <div class="cab-k"><span class="ic"><i class="fas ${e.ic}"></i></span><h3>${e.t}</h3><span class="esp"></span>
-      <button class="bt-info${info ? ' on' : ''}" data-info="${k}" title="${info ? 'Fechar explicação' : 'O que é esta etapa'}" aria-expanded="${info}"><i class="fas ${info ? 'fa-times' : 'fa-info'}"></i></button>
-      <span class="n num">${lista.length}</span></div>
-    <div class="info-k${info ? ' aberto' : ''}"><div><p>${e.info}</p></div></div>
-    <div class="cards">${corpo}</div></div>`;
+
+/* ---------- Recorrência ----------
+   o histórico dos últimos 7 e 30 dias é fictício: sai de uma semente do próprio atendimento
+   (ou do assunto), então não muda entre atualizações */
+const hashTxt = t => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+function hist(a) {
+  if (a._h) return a._h;
+  const r = semente(a.tk * 7 + 3);
+  const vezes30 = a.recorrente ? 2 + Math.floor(r() * 3) : 0;
+  return (a._h = { vezes30, volta7: r() < .2 ? 2 + Math.floor(r() * 2) : 0, reab: a.recorrente && a.status !== 'fila' && r() < .35 });
+}
+function hist7Prob(id, hoje) {
+  const r = semente(hashTxt(id));
+  const clis = hoje.clis + Math.floor(r() * 7);
+  return { tks: Math.max(clis, hoje.n) + Math.floor(r() * 4), clis };
+}
+const ST_LINHA = {
+  fila: ['fa-hourglass-half', 'na fila'], inativo: ['fa-pause', 'parado'], andamento: ['fa-play', 'em curso'], resolvido: ['fa-check', 'resolvido'],
+};
+function linhaRecHTML(a, o = {}) {
+  const [ic, st] = ST_LINHA[a.status];
+  const p = PROB[a.prob];
+  return `<div class="linha-r ${a.status}" data-card="${a.id}">
+    <i class="fas ${ic} st" data-tip="${st}${a.especialista ? ' · com especialista' : ''}"></i>
+    <span class="h num">${hhmm(a.ini)}</span>
+    ${o.vezes ? `<span class="vz" data-tip="${o.vezes}ª vez ${o.janela || ''}"><i class="fas fa-redo-alt"></i>${o.vezes}</span>` : ''}
+    ${a.vf ? '<span class="vfb" data-tip="VicentiFULL acionado">VF</span>' : ''}
+    <span class="tx" title="${esc(o.assunto ? p.tit : a.cliente)}">${o.assunto ? esc(p.tit) : a.cliente}${o.origem ? `<small>reaberto do TK ${o.origem}</small>` : ''}</span>
+    <span class="an">${a.analista ? nomeDe(a.analista) : '<i>fila</i>'}</span>
+  </div>`;
+}
+const encerrado = a => a.status === 'resolvido';
+/* nos grupos grandes, os em curso primeiro e depois os mais recentes; o resto fica num "ver mais" */
+function linhasGrupo(id, as, o) {
+  const ord = as.slice().sort((a, b) => encerrado(a) - encerrado(b) || b.ini - a.ini);
+  const todos = E.recolhidos.has('*' + id);
+  const resto = ord.slice(3);
+  return ord.slice(0, 3).map(a => linhaRecHTML(a, o)).join('') + (resto.length
+    ? `<div class="mais-g${todos ? ' aberto' : ''}"><div><div class="mais-in">${resto.map(a => linhaRecHTML(a, o)).join('')}</div></div></div>
+       <button class="mais-r" data-mais="${esc(id)}" data-n="${resto.length}">${todos ? 'Mostrar menos' : `Ver mais ${resto.length}`}</button>` : '');
+}
+function recorrenciaHTML(L) {
+  // nível 1: a mesma funcionalidade com vários clientes
+  const g1 = {}; L.forEach(a => (g1[a.prob] = g1[a.prob] || []).push(a));
+  const N1 = Object.entries(g1).map(([id, as]) => { const clis = new Set(as.map(a => a.cliente)).size; return { id, as, h: hist7Prob(id, { n: as.length, clis }) }; })
+    .filter(o => o.h.clis >= 6).sort((a, b) => b.h.tks - a.h.tks).slice(0, 6);
+  // nível 2: o mesmo cliente voltou na semana (hoje mais de uma vez, ou já tinha vindo)
+  const g2 = {}; L.forEach(a => (g2[a.cliente] = g2[a.cliente] || []).push(a));
+  const N2 = Object.entries(g2).map(([c, as]) => ({ c, as, vezes: as.length + Math.max(0, ...as.map(a => hist(a).volta7)) }))
+    .filter(o => o.vezes >= 5).sort((a, b) => b.vezes - a.vezes || a.c.localeCompare(b.c)).slice(0, 6);
+  // nível 3: o mesmo cliente com o mesmo assunto em 30 dias
+  const N3 = L.filter(a => hist(a).vezes30).sort((a, b) => hist(b).vezes30 - hist(a).vezes30 || a.ini - b.ini);
+  const REAB = L.filter(a => hist(a).reab);
+
+  const col = (k, itens, sub, corpo) => `<div class="col">${caixaBase({ k, ic: ETAPAS[k].ic, t: ETAPAS[k].t, ...nDe(itens.filter(encerrado).length, itens.length), info: ETAPAS[k].info,
+    corpo: itens.length ? corpo : `<div class="vazio">${ETAPAS[k].vz}</div>` })}</div>`;
+  const it1 = N1.flatMap(o => o.as), it2 = N2.flatMap(o => o.as);
+  return `<div class="kanban rec junto">
+    ${col('rec1', it1, 'últimos 7 dias, todos os clientes', N1.map(o => grupoHTML('rec1|' + o.id, esc(PROB[o.id].tit), o.as.length,
+      linhasGrupo('rec1|' + o.id, o.as), { ic: 'fa-cube', cls: 'rec', meta: `${o.h.tks} TKs · ${o.h.clis} clientes · ${PROB[o.id].mod}` })).join(''))}
+    ${col('rec2', it2, 'últimos 7 dias, por cliente', N2.map(o => grupoHTML('rec2|' + o.c, o.c, o.as.length,
+      linhasGrupo('rec2|' + o.c, o.as, { assunto: true }), { ic: 'fa-building', cls: 'rec', meta: `${o.vezes} contatos na semana · ${o.as[0].carteira}` })).join(''))}
+    ${col('rec3', N3, 'últimos 30 dias, mesmo cliente e assunto', N3.map(a => grupoHTML('rec3|' + a.id, `${a.cliente} · ${esc(PROB[a.prob].tit)}`, 1,
+      linhaRecHTML(a, { vezes: hist(a).vezes30, janela: 'em 30 dias' }), { ic: 'fa-sync-alt', cls: 'rec' })).join(''))}
+    ${col('reab', REAB, 'TKs reabertos hoje, com o de origem', REAB.map(a => linhaRecHTML(a, { assunto: true, origem: a.tk - 1300 - (a.tk % 97) })).join(''))}
+  </div>`;
+}
+
+/* ---------- seletor de colunas (Carteira e Analista): combo com busca + nomes marcados ---------- */
+function vOpcoes(tipo, L) {
+  if (tipo === 'cart') return CARTEIRAS.map(c => ({ v: c, t: c, sub: ANALISTAS.filter(x => x.eq === c).map(x => nomeDe(x.u)).join(', '), q: L.filter(a => a.carteira === c && !encerrado(a)).length }));
+  return ANALISTAS.map(x => ({ v: x.u, t: x.u, sub: x.eq + ' · ' + ST_ANA.find(s => s.k === x.st).n.toLowerCase(), dot: COR_ST[x.st],
+    q: L.filter(a => a.analista === x.u && (a.status === 'andamento' || a.status === 'inativo')).length })).sort((a, b) => b.q - a.q || a.t.localeCompare(b.t));
+}
+function vListaHTML(tipo) {
+  const k = tipo === 'cart' ? 'selCart' : 'selAna';
+  const q = sem(E.vbusca.trim());
+  const ops = vOpcoes(tipo, LA).filter(o => !q || sem(o.t + ' ' + o.sub).includes(q));
+  return ops.map(o => `<div class="op${E[k].includes(o.v) ? ' marcada' : ''}" data-vop="${tipo}|${esc(o.v)}">
+      <span class="ck"><i class="fas fa-check"></i></span>${o.dot ? `<i class="dot-v" style="background:${o.dot}"></i>` : ''}
+      <span class="txt">${esc(o.t)}<small>${esc(o.sub)}</small></span><span class="q" data-tip="em aberto">${o.q}</span></div>`).join('') || '<div class="vazio-lista">Nada encontrado</div>';
+}
+function seletorHTML(tipo) {
+  const k = tipo === 'cart' ? 'selCart' : 'selAna';
+  const sel = E[k], nome = tipo === 'cart' ? 'carteiras' : 'analistas';
+  const aberto = E.vdrop === tipo;
+  const status = tipo === 'ana' ? `<div class="st-v">${ST_ANA.map(s => {
+      const n = ANALISTAS.filter(x => x.st === s.k).length;
+      return `<button class="chip-v${E.selSt.includes(s.k) ? ' on' : ''}" data-vst="${s.k}"><i class="dot" style="background:${COR_ST[s.k]}"></i>${s.n}<b>${n}</b></button>`; }).join('')}</div>` : '';
+  return `<div class="sel-vista">
+    <span class="rot"><i class="fas ${tipo === 'cart' ? 'fa-layer-group' : 'fa-headset'}"></i>${tipo === 'cart' ? 'Carteiras' : 'Analistas'}</span>
+    <div class="combo-v">
+      <button class="sel${aberto ? ' on' : ''}" data-vdrop="${tipo}"><i class="fas fa-search" style="color:var(--tx3)"></i><span class="val${sel.length ? '' : ' vazio'}">${sel.length ? sel.length + ' ' + (sel.length === 1 ? nome.slice(0, -1) : nome) + ' marcad' + (tipo === 'cart' ? 'a' : 'o') + (sel.length === 1 ? '' : 's') : 'Buscar ' + nome}</span><i class="fas fa-chevron-down"></i></button>
+      ${aberto ? `<div class="pop" data-pop><div class="busca"><i class="fas fa-search"></i><input type="text" placeholder="Pesquisar ${nome}" value="${esc(E.vbusca)}" data-vbusca="${tipo}"></div>
+        <div class="lista">${vListaHTML(tipo)}</div>
+        <div class="rodape"><button data-vlimpar="${tipo}">Limpar</button><button data-vfechar>Concluir</button></div></div>` : ''}
+    </div>
+    ${status}
+    <div class="marcados-v">${sel.map(v => `<span class="chip-v on fixo">${tipo === 'ana' ? `<i class="dot" style="background:${COR_ST[ANA[v].st]}"></i>` : ''}${esc(v)}<button data-vrm="${tipo}|${esc(v)}" title="Remover"><i class="fas fa-times"></i></button></span>`).join('')}
+      ${sel.length || (tipo === 'ana' && E.selSt.length) ? `<button class="limpar-v" data-vlimpar="${tipo}">Limpar</button>` : ''}</div>
+  </div>`;
+}
+
+/* ---------- Carteiras: Fila, Em andamento e Inativos, divididos por equipe, e os analistas à direita ---------- */
+const ETAPAS_CART = [['fila', 'Fila de espera', 'alocar'], ['andamento', 'Em andamento', 'transferir'], ['inativos', 'Inativos', 'transferir']];
+function carteiraHTML(L) {
+  const t = agora();
+  const cs = E.selCart.length ? CARTEIRAS.filter(c => E.selCart.includes(c)) : CARTEIRAS;
+  const col = ([k, tit, acao]) => {
+    const it = L.filter(a => cs.includes(a.carteira) && (k === 'andamento' ? a.status === 'andamento' : etapaDe(a) === k))
+      .sort(k === 'fila' ? (a, b) => a.ini - b.ini : k === 'inativos' ? (a, b) => a.ult - b.ult : ordemUrg);
+    const tipo = a => a.status === 'fila' ? 'fila' : a.status === 'inativo' ? 'inativo' : a.especialista ? 'esp' : 'andamento';
+    const corpo = it.length ? cs.map(c => {
+      const g = it.filter(a => a.carteira === c);
+      return g.length ? grupoHTML('cart|' + k + '|' + c, c, g.length, g.map(a => cardHTML(a, tipo(a), t, { acao, cart: true })).join(''), { ic: 'fa-layer-group' }) : '';
+    }).join('') : `<div class="vazio">${ETAPAS[k].vz}</div>`;
+    return `<div class="col">${caixaBase({ k, ic: ETAPAS[k].ic, t: tit, tTxt: tit, n: it.length, info: ETAPAS[k].info, corpo })}</div>`;
+  };
+  return seletorHTML('cart') + `<div class="cart-lay"><div class="kanban cart3 junto">${ETAPAS_CART.map(col).join('')}</div>${painelAnaHTML(cs)}</div>`;
+}
+/* rosca dos analistas: uma fatia por status, com um respiro entre elas */
+function roscaAna(st, tot) {
+  const R = 50, C = 2 * Math.PI * R, com = st.filter(x => x.v);
+  let off = 0;
+  const segs = tot ? com.map(x => { const len = x.v / tot * C; const gap = com.length > 1 ? 2.5 : 0;
+    const c = `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${x.cr}" stroke-width="20" stroke-dasharray="${Math.max(0, len - gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"><title>${x.n}: ${x.v}</title></circle>`;
+    off += len; return c; }).join('') : '';
+  return `<svg class="rosca-a" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="${R}" fill="none" stroke="#ECEFE6" stroke-width="20"/>${segs}
+    <text class="n" x="70" y="76" text-anchor="middle">${tot}</text><text class="t" x="70" y="93" text-anchor="middle">ATIVOS</text></svg>`;
+}
+const COR_ROSCA = { online: '#8FBE2F', ocupado: '#E0812C', indisponivel: '#A9AE9F' };
+function painelAnaHTML(cs) {
+  const lista = ANALISTAS.filter(x => cs.includes(x.eq));
+  const tot = lista.length;
+  const st = ST_ANA.map(s => ({ ...s, cr: COR_ROSCA[s.k], v: lista.filter(x => x.st === s.k).length }));
+  const hoje = u => TODOS.filter(x => x.analista === u).length;
+  const ativos = u => TODOS.filter(x => x.analista === u && x.status === 'andamento').length;
+  const ordem = { ocupado: 0, online: 1, indisponivel: 2 };
+  const linha = x => {
+    const h = hoje(x.u), at = ativos(x.u);
+    const b = x.st === 'ocupado'
+      ? `<span class="bdg oc" data-tip="Em atendimento desde ${hhmm(x.desde)} · ${h} atendimento(s) hoje"><i class="fas fa-headset"></i>${at ? at + (at > 1 ? ' ativos' : ' ativo') : 'em atendimento'} · ${h} hoje</span>`
+      : x.st === 'online'
+        ? `<span class="bdg ocl" data-tip="Livre desde ${hhmm(x.desde)}, sem atendimento em curso"><i class="far fa-clock"></i>ocioso ${dur(agora() - x.desde)} · ${h} hoje</span>`
+        : `<span class="bdg ind" data-tip="Indisponível desde ${hhmm(x.desde)}"><i class="fas fa-ban"></i>indisponível${h ? ' · ' + h + ' hoje' : ''}</span>`;
+    return `<div class="ana-l"><i class="dot-a" style="--c:${COR_ROSCA[x.st]}"></i><span class="nm">${x.u}</span>${b}</div>`;
+  };
+  const grupos = cs.map(c => {
+    const g = lista.filter(x => x.eq === c && (!E.pSt || x.st === E.pSt)).sort((a, b) => ordem[a.st] - ordem[b.st] || a.u.localeCompare(b.u));
+    return g.length ? grupoHTML('pana|' + c, c, g.length, g.map(linha).join(''), { ic: 'fa-users', cls: 'pana' }) : '';
+  }).join('') || '<div class="vazio">Nenhum analista neste status.</div>';
+  const topo = `<div class="pana-topo">${roscaAna(st, tot)}<div class="pana-st">${st.map(s => `<button class="pst${E.pSt === s.k ? ' on' : ''}" data-pst="${s.k}" style="--c:${s.cr}" title="${E.pSt === s.k ? 'Mostrar todos' : 'Mostrar só ' + s.n.toLowerCase()}"><i class="dot"></i><span>${s.n}</span><b class="num">${s.v}</b><small>${tot ? Math.round(s.v * 100 / tot) : 0}%</small></button>`).join('')}</div></div>`;
+  return caixaBase({ k: 'pana', cls: 'pana', ic: 'fa-users', t: 'Analistas agora', n: tot, corpo: topo + grupos });
+}
+
+/* ---------- Analista: uma coluna por analista, só com o que está em curso com ele ---------- */
+const COR_ST = { online: '#8FBE2F', ocupado: '#E0812C', indisponivel: '#C9CDBE' };
+function analistaHTML(L) {
+  const t = agora();
+  const emCurso = u => L.filter(a => a.analista === u && (a.status === 'andamento' || a.status === 'inativo'));
+  const porSt = x => !E.selSt.length || E.selSt.includes(x.st);
+  const cols = (E.selAna.length ? ANALISTAS.filter(x => E.selAna.includes(x.u) && porSt(x))
+    : E.selSt.length ? ANALISTAS.filter(porSt) : ANALISTAS.filter(x => emCurso(x.u).length))
+    .sort((a, b) => emCurso(b.u).length - emCurso(a.u).length || a.u.localeCompare(b.u));
+  const corpoCols = cols.length ? cols.map(x => {
+    const it = emCurso(x.u).sort((a, b) => (a.status === 'inativo') - (b.status === 'inativo') || ordemUrg(a, b));
+    const res = L.filter(a => a.analista === x.u && encerrado(a)).sort((a, b) => b.fim - a.fim);
+    const fim = res.length;
+    const stN = ST_ANA.find(s => s.k === x.st).n;
+    /* dois grupos: o que está com ele agora (os parados entram aqui, no fim) e o que ele já resolveu hoje */
+    const gAnd = grupoHTML('ana|' + x.u + '|and', 'Em andamento', it.length,
+      it.length ? it.map(a => cardPorStatus(a, t)).join('') : '<div class="vazio">Nada em curso com este analista.</div>', { ic: ETAPAS.andamento.ic, cls: 'etp' });
+    const gRes = grupoHTML('ana|' + x.u + '|res', 'Resolvidos', res.length,
+      res.length ? res.map(a => cardPorStatus(a, t)).join('') : '<div class="vazio">Nenhum atendimento resolvido hoje.</div>', { ic: ETAPAS.resolvidos.ic, cls: 'etp', fechado: true });
+    return `<div class="col">${caixaBase({ k: 'ana-' + x.u, cls: 'ana', ic: 'fa-headset', t: `${x.u}<span class="st-ana" style="--c:${COR_ST[x.st]}" data-tip="${stN} há ${dur(agora() - x.desde)}"></span>`, tTxt: x.u, ...nDe(fim, it.length + fim),
+      seg: legHTML(`${x.eq} · ${stN.toLowerCase()}`), corpo: gAnd + gRes })}</div>`;
+  }).join('') : '';
+  return seletorHTML('ana') + (cols.length ? `<div class="kanban var junto">${corpoCols}</div>` : `<div class="kanban var junto"><div class="vazio-k">Nenhum analista com estes critérios.</div></div>`);
 }
 
 function sinaisHTML(a, max) {
@@ -947,47 +1300,81 @@ function sinaisHTML(a, max) {
 const humorHTML = a => `<i class="fas ${HUMOR[a.humor].ic} humor ${a.humor}" data-tip="Estado de ânimo do cliente (VicentiFULL): <b>${HUMOR[a.humor].t}</b><br>Perfil: ${a.perfil}"></i>`;
 const tags = a => `<span class="tag-mod">${a.mod}</span><span class="tag-tela">${a.tela}</span>`;
 
-function cardHTML(a, tipo, t) {
-  const p = PROB[a.prob]; const nv = nivelUrg(a);
+/* card no padrão do painel ao vivo: hora · cliente · tela e o selo de julgamento; TK, protocolo e
+   ícones; contato e analista; marcações em três colunas com bolinhas. Sem ânimo do cliente e sem
+   botões: as ações ficam no detalhamento do atendimento */
+const COLS_CARD = [['Técnicos', ['TEC']], ['Condução', ['CON', 'CLI']], ['Sugestão', ['SUG']]];
+const GR_COR = { critica: 'crit', atencao: 'atn', leve: 'lev', positiva: 'pos', info: 'inf' };
+const SEGUNDO_NOME = ['Souza', 'Alves', 'Pereira', 'Lima', 'Costa', 'Ribeiro', 'Martins', 'Carvalho', 'Rocha', 'Almeida', 'Mendes', 'Barbosa', 'Teixeira', 'Moreira', 'Cardoso', 'Nunes', 'Araújo', 'Freitas'];
+/* os dois primeiros nomes de quem pediu o atendimento (o segundo é fixo por atendimento) */
+const nomeContato = a => `${String(a.contato || '').split(' ')[0]} ${SEGUNDO_NOME[Math.abs(hashTxt(String(a.id))) % SEGUNDO_NOME.length]}`;
+/* ícones cheios da linha 2 do card */
+const svgC2 = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const IC_C2 = {
+  tela: svgC2('<path d="M3.5 3.5h17A1.5 1.5 0 0 1 22 5v10.5a1.5 1.5 0 0 1-1.5 1.5H14v2.5h3V22H7v-2.5h3V17H3.5A1.5 1.5 0 0 1 2 15.5V5a1.5 1.5 0 0 1 1.5-1.5z"/>'),
+  prot: svgC2('<path fill-rule="evenodd" d="M5.5 2h13A1.5 1.5 0 0 1 20 3.5V22l-2.67-1.8L14.67 22 12 20.2 9.33 22l-2.66-1.8L4 22V3.5A1.5 1.5 0 0 1 5.5 2zM8 7v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/>'),
+  an: svgC2('<path d="M12 1.5A7 7 0 0 0 5 8.5v1H4a1.5 1.5 0 0 0-1.5 1.5v2.5A1.5 1.5 0 0 0 4 15h2.5V8.5a5.5 5.5 0 0 1 11 0V15H20a1.5 1.5 0 0 0 1.5-1.5V11A1.5 1.5 0 0 0 20 9.5h-1v-1a7 7 0 0 0-7-7z"/><circle cx="12" cy="9.5" r="3.8"/><path d="M4.5 22.5a7.5 7.5 0 0 1 15 0z"/>'),
+};
+function cardHTML(a, tipo, t, o = {}) {
+  t = t == null ? agora() : t;
+  const P = PROB[a.prob];
+  /* linha 3: só os sinais que a coluna ainda não diz. O status sai daqui (a etapa já mostra);
+     o tempo ganha cor quando a espera passa de 7 e de 15 min, ou quando está parado */
   let tempo;
-  if (tipo === 'fila') { const w = t - a.ini; tempo = `<span class="tempo ${w > 15 ? 'alto' : w > 7 ? 'medio' : ''}" data-tip="Esperando desde ${hhmm(a.ini)}"><i class="fas fa-hourglass-half"></i>${dur(w)}</span>`; }
-  else tempo = `<span class="tempo" data-tip="Início às ${hhmm(a.ini)} · ${a.rodadas} rodadas de conversa"><i class="far fa-clock"></i>${dur(t - a.ini)}</span>`;
-  const alta = nv === 'urg' ? '<span class="selo ve" style="padding:1px 7px">Alta</span>' : '';
-  const dupla = tipo === 'esp' ? `<div class="dupla"><i class="fas fa-hands-helping"></i>
+  if (a.status === 'fila') { const w = t - a.ini; tempo = [`espera ${dur(w)}`, w > 15 ? 'verm' : w > 7 ? 'lar' : '', `Na fila desde ${hhmm(a.ini)}`]; }
+  else if (a.status === 'inativo') tempo = [`parado ${dur(t - a.ult)}`, 'lar', `Sem mensagens desde ${hhmm(a.ult || a.ini)}`];
+  else if (a.status === 'resolvido') tempo = [dur(a.fim - a.ini), '', `Resolvido às ${hhmm(a.fim || a.ini)} · duração total`];
+  else tempo = [dur(t - a.ini), '', `Em andamento desde ${hhmm(a.ini)}`];
+  const h = hist(a);
+  /* na aba Carteiras o tempo da fila e dos inativos desce para o rodapé, ao lado do botão */
+  const rodapeT = o.cart && (a.status === 'fila' || a.status === 'inativo');
+  const tempoSn = `<span class="sn ${tempo[1]}" data-tip="${tempo[2]}"><i class="far fa-clock"></i>${tempo[0]}</span>`;
+  const sinais = [
+    rodapeT ? '' : tempoSn,
+    !a.rodadas ? '' : `<span class="sn" data-tip="${a.rodadas} rodadas: vezes em que o cliente falou e o analista respondeu"><i class="fas fa-exchange-alt"></i>${a.rodadas} rodadas</span>`,
+    h.vezes30 ? `<span class="sn verm" data-tip="Recorrência nível 3: o cliente voltou com o mesmo assunto (${h.vezes30}ª vez em 30 dias)"><i class="fas fa-redo-alt"></i>${h.vezes30}ª vez</span>`
+      : h.volta7 ? `<span class="sn lar" data-tip="Recorrência nível 2: o cliente voltou ao suporte nesta semana"><i class="fas fa-redo-alt"></i>voltou</span>` : '',
+    a.vf ? `<span class="sn vf" data-tip="VicentiFULL acionado às ${hhmm(a.vfHora)}"><i class="fas fa-robot"></i>VF</span>` : '',
+    nivelUrg(a) === 'urg' && a.status !== 'resolvido' ? `<span class="sn alta" data-tip="Prioridade alta: marcações graves, ânimo do cliente e tempo"><i class="fas fa-exclamation-circle"></i>prioridade</span>` : '',
+  ].join('');
+  const J = JULG[a.id] || {};
+  const marcas = a.marcas.filter(k => k !== 'VICENTIFULL_USADO').sort((x, y) => PESO[MK[y].gr] - PESO[MK[x].gr]);
+  const colunas = marcas.length ? `<div class="duas">${COLS_CARD.map(([n, gs]) => {
+      const ms = marcas.filter(k => gs.includes(MK[k].g));
+      return `<div class="pilha"><span class="tit">${n}</span>${ms.length ? ms.map(k => `<span class="tg ${GR_COR[MK[k].gr]}${J[k] === -1 ? ' risc' : ''}" data-tip="${esc(MK[k].d)}">${esc(MK[k].n)}</span>`).join('') : '<span class="nada">—</span>'}</div>`;
+    }).join('')}</div>` : '';
+  const dupla = a.especialista ? `<div class="dupla"><i class="fas fa-hands-helping"></i>
       <span><b>${a.especialista}</b>${a.especialista === EU ? '<span class="voce">você</span>' : ''} atuando com <b>${a.analista}</b></span></div>` : '';
-  let acoes;
-  if (tipo === 'fila') acoes = `<button class="bt-card" data-alocar="${a.id}"><i class="fas fa-user-plus"></i>Alocar</button>`;
-  else if (tipo === 'andamento') acoes = `<button class="bt-card ic-so" data-chat="${a.id}" data-tip="Conversa interna com ${a.analista}"><i class="fas fa-comment-dots"></i></button><button class="bt-card atuar" data-atuar="${a.id}"><i class="fas fa-hands-helping"></i>ATUAR</button>`;
-  else acoes = `<button class="bt-card ic-so" data-chat="${a.id}" data-tip="Conversa interna com ${a.analista}"><i class="fas fa-comment-dots"></i></button>${a.especialista === EU ? `<button class="bt-card sair" data-sair="${a.id}"><i class="fas fa-sign-out-alt"></i>Encerrar atuação</button>` : ''}`;
-  const quem = a.analista ? `<span class="avatar p">${iniciais(a.analista)}</span><span class="quem">${a.analista}</span>` : `<span class="quem"><i class="fas fa-users" style="color:var(--tx3);margin-right:5px"></i>${a.carteira}</span>`;
-  return `<div class="card ${nv}${E.chegou === a.id ? ' chegou' : ''}" data-card="${a.id}">
-    ${dupla}
-    <div class="l1">${tags(a)}${alta}${tempo}</div>
-    <div class="tit">${esc(p.tit)}</div>
-    <div class="cli"><i class="fas fa-building" style="color:var(--tx3);font-size:11px"></i>${a.cliente} · ${a.contato}${humorHTML(a)}</div>
-    ${(() => { const s = sinaisHTML(a); return s ? `<div class="sinais">${s}</div>` : ''; })()}
-    <div class="rod">${tipo === 'esp' ? '' : quem}<span class="esp"></span>${acoes}</div>
-    ${E.menuAloc === a.id ? menuAlocHTML(a) : ''}
+  const nome2 = nomeContato(a);
+  return `<div class="card nv-${a.status}${E.chegou === a.id ? ' chegou' : ''}${dupla ? ' com-esp' : ''}" data-card="${a.id}" title="${esc(P.tit)}">
+    ${dupla ? '<div class="topo-esp">' + dupla : ''}
+    <div class="c1"><b class="h num">${hhmm(a.ini)}</b><span class="bul">•</span><span class="quem"><b>${esc(nome2)}</b><span class="sep">·</span>${a.cliente}</span></div>${dupla ? '</div>' : ''}
+    <div class="c2"><span class="ic" data-tip="Tela do atendimento">${IC_C2.tela}</span><span class="tela">${a.tela}</span><span class="sep">·</span><span class="ic" data-tip="Protocolo">${IC_C2.prot}</span><span class="prot num">${a.prot}</span><button class="copiar" data-copiar="${a.prot}" data-tip="Copiar o protocolo"><i class="far fa-copy"></i></button><span class="bul">•</span><span class="an" data-tip="${a.analista ? 'Analista' : 'Nenhum analista entrou na conversa'}"><span class="ic">${IC_C2.an}</span>${a.analista ? nomeDe(a.analista) : 'só ViCenti'}</span></div>
+    ${sinais ? `<div class="c3">${sinais}</div>` : ''}
+    ${colunas}
+    ${o.acao ? `<div class="acoes-c">${rodapeT ? `<div class="tempos-c">${a.status === 'fila' ? tempoSn : temposInativo(a, t)}</div>` : ''}${o.acao === 'alocar'
+      ? `<button class="bt-card atuar" data-alocar="${a.id}" data-modo="aloc"><i class="fas fa-user-plus"></i>Alocar</button>`
+      : `<button class="bt-card contorno" data-alocar="${a.id}" data-modo="transf"><i class="fas fa-exchange-alt"></i>Transferir</button>`}</div>${E.menuAloc === a.id ? menuAlocHTML(a, E.menuModo) : ''}` : ''}
   </div>`;
 }
-function cardComp(a, tipo, t) {
-  const p = PROB[a.prob];
-  const tempo = tipo === 'inativo'
-    ? `<span class="tempo medio" data-tip="Última mensagem às ${hhmm(a.ult)}"><i class="fas fa-pause"></i>parado há ${dur(t - a.ult)}</span>`
-    : `<span class="tempo" data-tip="Resolvido às ${hhmm(a.fim)}"><i class="fas fa-check-circle" style="color:var(--v)"></i>${hhmm(a.fim)} · ${dur(a.fim - a.ini)}</span>`;
-  const s = sinaisHTML(a, 1);
-  return `<div class="card comp" data-card="${a.id}">
-    <div class="l1">${tags(a)}${tempo}</div>
-    <div class="tit">${esc(p.tit)}</div>
-    <div class="cli">${a.cliente} · ${a.contato}${humorHTML(a)}</div>
-    <div class="rod"><span class="avatar p">${iniciais(a.analista)}</span><span class="quem">${a.analista}</span><span class="esp"></span>${s}
-      ${tipo === 'inativo' ? `<button class="bt-card atuar" data-atuar="${a.id}" style="height:26px;padding:0 10px">ATUAR</button>` : ''}</div>
-  </div>`;
+const cardComp = (a, tipo, t) => cardHTML(a, tipo, t);
+/* os três tempos do atendimento parado: total, última mensagem do suporte e última do cliente.
+   quem falou por último sai de uma semente do atendimento; a outra mensagem vem um pouco antes */
+function temposInativo(a, t) {
+  const r = semente(a.tk * 13 + 5);
+  const ult = a.ult || a.ini;
+  const antes = Math.max(a.ini + (a.primeira || 0), ult - (2 + r() * 20));
+  const cliUltimo = r() < .5;
+  const sup = cliUltimo ? antes : ult, cli = cliUltimo ? ult : antes;
+  const fino = m => { const s = Math.round(m * 60); const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60), se = s % 60;
+    return h ? `${h}h ${String(mi).padStart(2, '0')}m` : `${mi}m ${String(se).padStart(2, '0')}s`; };
+  return `<span class="sn lar" data-tip="Última mensagem do suporte às ${hhmm(sup)}"><i class="fas fa-headset"></i>${fino(t - sup)}</span>
+    <span class="sn lar" data-tip="Última mensagem do cliente às ${hhmm(cli)}"><i class="fas fa-user"></i>${fino(t - cli)}</span>`;
 }
-function menuAlocHTML(a) {
+function menuAlocHTML(a, modo) {
   const carga = u => TODOS.filter(x => x.analista === u && x.status === 'andamento').length;
-  const lista = ANALISTAS.filter(x => x.st !== 'indisponivel').sort((x, y) => (y.eq === a.carteira) - (x.eq === a.carteira) || carga(x.u) - carga(y.u));
-  return `<div class="menu-aloc" data-pop><div class="t">Alocar para · ${a.carteira} primeiro</div>
+  const lista = ANALISTAS.filter(x => x.st !== 'indisponivel' && x.u !== a.analista).sort((x, y) => (y.eq === a.carteira) - (x.eq === a.carteira) || carga(x.u) - carga(y.u));
+  return `<div class="menu-aloc" data-pop><div class="t">${modo === 'transf' ? 'Transferir de ' + a.analista + ' para' : 'Alocar para'} · ${a.carteira} primeiro</div>
     ${lista.map(x => `<button data-para="${a.id}|${x.u}"><span class="avatar p">${iniciais(x.u)}</span>${x.u}<small>${carga(x.u)} em curso</small></button>`).join('')}</div>`;
 }
 
@@ -1031,10 +1418,12 @@ function diaDoAtendimento(a, r) {
 function conversaDe(a, r) {
   const p = PROB[a.prob]; const fimT = a.fim || agora(); const L = [];
   const msg = (t, q, txt, extra) => L.push({ t, q, txt, ...extra });
-  msg(a.ini, 'c', pick2(r, ['Boa tarde, preciso de ajuda', 'Oi, bom dia', 'Olá, estou com um problema no sistema']));
-  msg(a.ini, 'v', `Oi! Sou o Vicenti, agente de IA da Centi. Faço umas perguntas rápidas pra entender seu caso e já te conecto com o analista certo, sem você precisar repetir tudo depois. O que você precisa fazer e em qual tela?`);
-  msg(a.ini + .5, 'c', `${p.tit}. É na ${p.tela}.`);
-  msg(a.ini + 1, 'v', `Entendi. Já separei o contexto da ${p.tela} e vou te conectar com a ${a.carteira}.`);
+  // triagem do ViCenti: começa recolhida na conversa
+  const tri = { tri: true };
+  msg(a.ini, 'c', pick2(r, ['Boa tarde, preciso de ajuda', 'Oi, bom dia', 'Olá, estou com um problema no sistema']), tri);
+  msg(a.ini, 'v', `Oi! Sou o Vicenti, agente de IA da Centi. Faço umas perguntas rápidas pra entender seu caso e já te conecto com o analista certo, sem você precisar repetir tudo depois. O que você precisa fazer e em qual tela?`, tri);
+  msg(a.ini + .5, 'c', `${p.tit}. É na ${p.tela}.`, tri);
+  msg(a.ini + 1, 'v', `Entendi. Já separei o contexto da ${p.tela} e vou te conectar com a ${a.carteira}.`, tri);
   if (a.primeira == null) { msg(a.ini + 1, 'sis', `Na fila da ${a.carteira}, aguardando um analista`, { ic: 'fa-hourglass-half' }); return L; }
   const t0 = a.ini + a.primeira;
   msg(t0, 'sis', `${a.analista} entrou na conversa`, { ic: 'fa-user' });
@@ -1100,6 +1489,13 @@ function perfilDe(a, r) {
   };
 }
 
+/* as mensagens da triagem seguidas ficam num bloco recolhível, que abre e fecha deslizando */
+function agruparTri(C, fn) {
+  /* todas as mensagens da triagem num bloco só, no lugar da primeira; as notas da IA seguem visíveis depois */
+  const bloco = C.filter(m => m.tri).map(fn).join('');
+  let pos = false;
+  return C.map(m => { if (!m.tri) return fn(m); if (pos) return ''; pos = true; return `<div class="tri-g"><div class="tri-in">${bloco}</div></div>`; }).join('');
+}
 function abrirModal(id) {
   const a = TODOS.find(x => x.id === id); if (!a) return;
   document.querySelectorAll('.tk-modal.det').forEach(x => x.remove());
@@ -1145,7 +1541,7 @@ function abrirModal(id) {
   const grupo = (t, o, cls, l) => `<div class="pf-grupo ${cls}"><div class="pf-gt"><span>${t}</span><small>${o}</small></div><div class="pf-cards">${l.map(x => cartao(...x)).join('')}</div></div>`;
   const dica = a.marcas.includes('USAR_VICENTIFULL') ? `o VicentiFULL já tem base para este caso; sugira ao analista acioná-lo antes da próxima resposta.`
     : { Experiente: 'vá direto ao ponto: cite a tela e o caminho exato e evite perguntas básicas.', 'Intermediário': 'confirme o que o cliente já tentou antes de orientar e feche com um passo a passo curto.', Iniciante: 'conduza tela a tela e confirme cada passo antes de seguir.' }[a.perfil];
-  const perfil = `<div class="pf-quem"><span class="pf-av">${a.contato.charAt(0)}</span><div><b>${a.contato}</b><small>contato de <b>${a.cliente}</b></small></div></div>
+  const perfil = `<div class="pf-quem"><span class="pf-av">${a.contato.charAt(0)}</span><div><b>${nomeContato(a)}</b><small>contato de <b>${a.cliente}</b></small></div></div>
     <div class="pf-chips"><span><i class="fas fa-building"></i>${a.cliente}</span><span><i class="fas fa-layer-group"></i>${a.carteira}</span>
       <span>${humorHTML(a)}${HUMOR[a.humor].t}</span><span><i class="fas fa-comment"></i>${a.canal}</span></div>
     <div class="pf-lidar"><b>Como lidar:</b> ${esc(dica)}<br><span class="atn"><b>Atenção:</b> ${esc(P.atencao)}</span></div>
@@ -1153,11 +1549,12 @@ function abrirModal(id) {
 
   /* ---- conversa ---- */
   const quem = m => m.q === 'c' ? a.contato : m.q === 'v' ? 'ViCenti' : a.analista;
-  const conversa = C.map(m => m.q === 'sis'
+  const nTri = C.filter(m => m.tri).length;
+  const conversa = (nTri ? `<div class="msg sis tri-bt" data-tri data-txt=""><span class="hora">${hhmm(a.ini)}</span><span class="pino"><i class="fas fa-robot"></i></span><span class="txt">Triagem do ViCenti · ${nTri} mensagens<i class="fas fa-caret-right seta"></i></span></div>` : '') + agruparTri(C, m => m.q === 'sis'
       ? `<div class="msg sis${m.tk ? ' tkab' : ''}${m.vf ? ' vf' : ''}${m.esp ? ' esp' : ''}" data-txt="${esc(m.txt.toLowerCase())}"><span class="hora">${hhmm(m.t)}</span><span class="pino"><i class="fas ${m.ic}"></i></span><span class="txt">${esc(m.txt)}</span></div>`
       : m.q === 'mk'
       ? `<div class="msg nt" data-txt="${esc((MK[m.mk].n + ' ' + m.txt).toLowerCase())}"><span class="hora"></span><span class="pino"></span><div class="nota ${MK[m.mk].gr}"><span class="sinal ${MK[m.mk].gr}">${esc(MK[m.mk].n)}</span><span>${hhmm(m.t)} · ${esc(m.txt)}</span></div></div>`
-      : `<div class="msg ${m.q}" data-txt="${esc(m.txt.toLowerCase())}"><span class="hora">${hhmm(m.t)}<small>${quem(m)}</small></span><span class="pino"></span><div class="balao">${esc(m.txt)}</div></div>`).join('');
+      : `<div class="msg ${m.q}${m.tri ? ' tri' : ''}" data-txt="${esc(m.txt.toLowerCase())}"><span class="hora">${hhmm(m.t)}<small>${quem(m)}</small></span><span class="pino"></span><div class="balao">${esc(m.txt)}</div></div>`);
 
   /* ---- resumo do atendimento ---- */
   const feito = a.status === 'fila' ? 'Ainda sem analista: o ViCenti coletou o contexto e a tela.' : a.status === 'resolvido' ? `${a.analista} indicou o caminho na ${p.tela} e acompanhou até o cliente confirmar.` : `${a.analista} está reproduzindo o cenário na ${p.tela} com o cliente.`;
@@ -1178,8 +1575,7 @@ function abrirModal(id) {
     <div class="rs-rec"><div><b class="num">${mesmoHoje}</b><small>cliente${mesmoHoje > 1 ? 's' : ''} hoje com o mesmo problema</small></div>
       <div><b class="num">${tks30}</b><small>TKs em 30 dias · ${cli30} clientes</small></div>
       <div class="${antes ? 'atn' : ''}"><b class="num">${antes || '1ª'}</b><small>${antes ? 'TK(s) deste cliente antes' : 'vez deste cliente em 30 dias'}</small></div></div>
-    ${ants.map(x => `<div class="rs-ant"><b>${x.prot}</b> ${x.dia} · ${x.an}<small>${esc(p.area.toUpperCase())}</small></div>`).join('')}
-    <div class="rs-marcas" id="det-marcas">${marcasJulgHTML(a)}</div>`;
+    ${ants.map(x => `<div class="rs-ant"><b>${x.prot}</b> ${x.dia} · ${x.an}<small>${esc(p.area.toUpperCase())}</small></div>`).join('')}`;
 
   /* ---- rodapé ---- */
   const outro = a.especialista && a.especialista !== EU;
@@ -1193,7 +1589,7 @@ function abrirModal(id) {
   m.className = 'tk-modal det';
   m.innerHTML = `<div class="det-caixa" role="dialog" aria-modal="true" aria-label="Detalhamento do atendimento ${a.prot}">
     <header class="det-barra"><span class="ic-b"><i class="fas fa-headset"></i></span>
-      <div class="tt"><h2><span class="num">${a.prot}</span> · TK <span class="num">${a.tk}</span></h2><small>Detalhamento do atendimento</small></div>
+      <div class="tt"><h2>TK <span class="num">${a.tk}</span><span class="sep-t">·</span><span class="num">${a.prot}</span><button class="copiar-t" data-copiar="${a.prot}" data-tip="Copiar o protocolo"><i class="far fa-copy"></i></button></h2><small>Detalhamento do atendimento</small></div>
       <span class="esp"></span>
       ${a.especialista ? `<span class="dupla-b"><i class="fas fa-hands-helping"></i><b>${a.especialista}</b>${a.especialista === EU ? ' (você)' : ''} atuando com <b>${a.analista}</b></span>` : ''}
       <button class="fechar" data-fechar-modal title="Fechar (Esc)"><i class="fas fa-times"></i></button></header>
@@ -1210,6 +1606,12 @@ function abrirModal(id) {
       </div>
     </div>
     <footer class="det-rod"><span class="rod-info"><i class="fas fa-layer-group"></i>${a.carteira}<span class="sep"></span>${etapa}${a.fim ? ' às ' + hhmm(a.fim) : ''}</span><span class="esp"></span>
+      <div class="pn-classif" id="pn-classif" hidden>
+        <div class="pc-cab"><span class="ic"><i class="fas fa-tags"></i></span><div><b>Classificar as marcas do VicentiFULL</b><small>Concorde ou discorde de cada marca que a IA deu nesta conversa</small></div>
+          <span class="esp"></span><button class="pc-fechar" data-classif-fechar title="Fechar"><i class="fas fa-times"></i></button></div>
+        <div class="pc-corpo" id="det-marcas">${marcasJulgHTML(a)}</div>
+      </div>
+      <button class="bt-d" data-d-classif aria-expanded="false"><i class="fas fa-tags"></i>Classificar marcas<span class="qt-j" id="qt-j">${qtJulg(a)}</span></button>
       ${a.analista ? `<button class="bt-d" data-d-chat><i class="fas fa-comment-dots"></i>Conversa interna com ${a.analista}</button>` : ''}
       ${botaoPri}</footer>
   </div>`;
@@ -1218,21 +1620,46 @@ function abrirModal(id) {
   ligarDivisores(m);
   arrumarMarcos(m);
 
-  const fechar = () => m.remove();
+  const fechar = () => { m.remove(); renderCorpo(); };   // o card volta com o selo de julgamento atualizado
   m.addEventListener('click', ev => {
-    const q = s => ev.target.closest(s);
+    const q = s => ev.target.closest(s); let el0;
     if (ev.target === m || q('[data-fechar-modal]')) return fechar();
-    if (q('[data-geral]')) { E.geral = !E.geral; m.querySelector('.det-geral').classList.toggle('fechado', !E.geral); return; }
+    if (q('[data-tri]')) { conv.classList.toggle('tri-on'); return; }
+    // o painel inteiro abre e recolhe (menos quando o clique for para selecionar um texto)
+    if (q('.det-geral') && !String(getSelection()).trim()) { E.geral = !E.geral; m.querySelector('.det-geral').classList.toggle('fechado', !E.geral); return; }
     if (q('[data-d-atuar]')) { atuar(a.id); return abrirModal(a.id); }
     if (q('[data-d-sair]')) { sair(a.id); return abrirModal(a.id); }
     if (q('[data-d-chat]')) return chat(a.id);
-    if (q('[data-d-alocar]')) { fechar(); E.aba = 'atuacao'; E.menuAloc = a.id; render(); return; }
+    if ((el0 = q('[data-para]'))) { const [id, u] = el0.dataset.para.split('|'); alocar(id, u); return abrirModal(id); }
+    if (q('[data-d-alocar]')) {
+      const ja = m.querySelector('.menu-aloc'); if (ja) { ja.remove(); return; }
+      const bt = q('[data-d-alocar]').getBoundingClientRect();
+      m.insertAdjacentHTML('beforeend', menuAlocHTML(a));
+      const mn = m.querySelector('.menu-aloc');
+      mn.style.right = (window.innerWidth - bt.right) + 'px'; mn.style.bottom = (window.innerHeight - bt.top + 8) + 'px'; mn.style.top = 'auto'; mn.style.left = 'auto';
+      return;
+    }
+    if (!q('.menu-aloc')) { const mn = m.querySelector('.menu-aloc'); if (mn) mn.remove(); }
     let el;
-    if ((el = q('[data-julgar]'))) { const [k, v] = el.dataset.julgar.split('|'); const J = JULG[a.id] = JULG[a.id] || {}; J[k] = J[k] === +v ? 0 : +v; m.querySelector('#det-marcas').innerHTML = marcasJulgHTML(a); return; }
-    if (q('[data-julgar-todas]')) { const J = JULG[a.id] = JULG[a.id] || {}; a.marcas.forEach(k => { J[k] = 1; }); m.querySelector('#det-marcas').innerHTML = marcasJulgHTML(a); }
+    const atJulg = () => { m.querySelector('#det-marcas').innerHTML = marcasJulgHTML(a); m.querySelector('#qt-j').textContent = qtJulg(a); };
+    if ((el = q('[data-julgar]'))) { const [k, v] = el.dataset.julgar.split('|'); const J = JULG[a.id] = JULG[a.id] || {}; J[k] = J[k] === +v ? 0 : +v; atJulg(); return; }
+    if (q('[data-julgar-todas]')) { const J = JULG[a.id] = JULG[a.id] || {}; a.marcas.forEach(k => { J[k] = 1; }); atJulg(); return; }
+    // janela de classificação: sobe do rodapé, alinhada ao botão; o botão abre e fecha
+    if (q('[data-d-classif]') || q('[data-classif-fechar]')) {
+      const pn = m.querySelector('#pn-classif'), bt = m.querySelector('[data-d-classif]');
+      const abrir = pn.hidden || !pn.classList.contains('aberto');
+      if (abrir) {
+        const rod = m.querySelector('.det-rod').getBoundingClientRect(), b = bt.getBoundingClientRect();
+        pn.style.right = Math.max(12, rod.right - b.right) + 'px';
+        pn.hidden = false; requestAnimationFrame(() => pn.classList.add('aberto'));
+      } else { pn.classList.remove('aberto'); setTimeout(() => { if (!pn.classList.contains('aberto')) pn.hidden = true; }, 220); }
+      bt.classList.toggle('on', abrir); bt.setAttribute('aria-expanded', abrir);
+      return;
+    }
   });
   m.querySelector('[data-busca-c]').addEventListener('input', ev => {
     const t = ev.target.value.trim().toLowerCase(); let n = 0, prim = null;
+    if (t && [...conv.querySelectorAll('.msg.tri')].some(x => x.dataset.txt.includes(t))) conv.classList.add('tri-on');
     conv.querySelectorAll('.msg').forEach(x => { const ok = !t || x.dataset.txt.includes(t); x.classList.toggle('apagada', !ok); x.classList.toggle('achou', !!t && ok); if (t && ok) { n++; prim = prim || x; } });
     m.querySelector('.busca-c .qtd').textContent = t ? (n ? n + (n > 1 ? ' achados' : ' achado') : 'nada') : '';
     if (prim) prim.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -1252,6 +1679,7 @@ function arrumarMarcos(m) {
   area.style.setProperty('--linhas', fins.length);
 }
 window.addEventListener('resize', () => { const m = document.querySelector('.tk-modal.det'); if (m) arrumarMarcos(m); });
+const qtJulg = a => { const J = JULG[a.id] || {}; return a.marcas.length ? a.marcas.filter(k => J[k]).length + ' de ' + a.marcas.length : '0'; };
 function marcasJulgHTML(a) {
   const J = JULG[a.id] || {}; const l = a.marcas; const julg = l.filter(k => J[k]).length;
   if (!l.length) return `<h5>Marcas do VicentiFULL</h5><p class="rs-vazio">O VicentiFULL não marcou nada neste atendimento.</p>`;
@@ -1293,12 +1721,91 @@ function sair(id) {
   a.especialista = null; render(); aviso('Atuação encerrada: o atendimento voltou para Em andamento.');
 }
 function chat(id) { const a = TODOS.find(x => x.id === id); aviso(`Abrindo a conversa interna com <b>${a.analista}</b>…`, 'fa-comment-dots'); }
+function transferir(id, u) {
+  const a = TODOS.find(x => x.id === id); if (!a) return;
+  const de = a.analista;
+  a.analista = u; a.carteira = ANA[u].eq; a.ult = agora();
+  E.menuAloc = null; E.chegou = id; render(); E.chegou = null;
+  aviso(`Atendimento transferido de <b>${de}</b> para <b>${u}</b>`, 'fa-exchange-alt');
+}
 function alocar(id, u) {
   const a = TODOS.find(x => x.id === id); if (!a) return;
   a.analista = u; a.carteira = ANA[u].eq; a.status = 'andamento'; a.primeira = Math.round(agora() - a.ini); a.ult = agora(); a.alocado = true;
   E.menuAloc = null; E.chegou = id; render(); E.chegou = null;
   aviso(`Atendimento alocado para <b>${u}</b>`);
 }
+
+/* ---------- arrastar e soltar os cards entre as etapas (aba Especialista) ---------- */
+const ETAPA_CX = ['fila', 'inativos', 'andamento', 'especialista', 'resolvidos'];
+const etapaCaixa = cx => ETAPA_CX.find(k => cx.classList.contains(k));
+/* o que pode ir para onde: nada volta para a fila; sem analista, só Em andamento ou Atuação (aloca antes) */
+function podeSoltar(a, k) {
+  const de = etapaDe(a);
+  if (k === de || k === 'fila') return false;
+  if (!a.analista) return k === 'andamento' || k === 'especialista';
+  return true;
+}
+function analistaLivre(a) {
+  const st = x => ({ online: 0, ocupado: 1, indisponivel: 2 })[x.st];
+  const cand = ANALISTAS.filter(x => x.st !== 'indisponivel').sort((x, y) => (y.eq === a.carteira) - (x.eq === a.carteira) || st(x) - st(y));
+  return (cand[0] || ANALISTAS[0]).u;
+}
+function moverPara(a, k) {
+  const t = agora();
+  if (!a.analista) alocarSilencioso(a, analistaLivre(a));
+  a.alocado = true;
+  if (k === 'especialista') { a.status = 'andamento'; a.fim = null; return atuar(a.id); }
+  if (k === 'andamento') { const tinha = a.especialista; a.status = 'andamento'; a.especialista = null; a.fim = null; a.ult = t;
+    E.chegou = a.id; render(); E.chegou = null;
+    return aviso(tinha ? 'Atuação encerrada: o atendimento voltou para Em andamento.' : `Atendimento em andamento com <b>${a.analista}</b>`); }
+  if (k === 'inativos') { a.status = 'inativo'; a.especialista = null; a.ult = t; render(); return aviso(`Atendimento de <b>${a.cliente}</b> marcado como parado.`, 'fa-pause'); }
+  if (k === 'resolvidos') { a.status = 'resolvido'; a.fim = t; E.chegou = a.id; render(); E.chegou = null; return aviso(`Atendimento de <b>${a.cliente}</b> resolvido.`, 'fa-check'); }
+}
+function alocarSilencioso(a, u) { a.analista = u; a.carteira = ANA[u].eq; a.primeira = Math.round(agora() - a.ini); }
+function limparArraste() {
+  E.arraste = null;
+  document.body.classList.remove('arrastando-tk');
+  RAIZ.querySelectorAll('.card.arrastando').forEach(c => c.classList.remove('arrastando'));
+  RAIZ.querySelectorAll('.kanban.arrastando-k').forEach(k => k.classList.remove('arrastando-k'));
+  RAIZ.querySelectorAll('.caixa.alvo, .caixa.pode, .caixa.nao').forEach(c => c.classList.remove('alvo', 'pode', 'nao'));
+}
+RAIZ.addEventListener('dragstart', ev => {
+  const c = ev.target.closest && ev.target.closest('.kanban:not(.junto) .card[data-card]');
+  if (!c) return;
+  const a = TODOS.find(x => x.id === c.dataset.card); if (!a) return;
+  E.arraste = a.id; E.menuAloc = null;
+  document.body.classList.add('arrastando-tk');
+  ev.dataTransfer.effectAllowed = 'move';
+  ev.dataTransfer.setData('text/plain', a.id);
+  const kb = c.closest('.kanban');
+  /* o fantasma do navegador é tirado do card antes de ele esmaecer */
+  requestAnimationFrame(() => {
+    c.classList.add('arrastando'); kb.classList.add('arrastando-k');
+    kb.querySelectorAll('.caixa').forEach(cx => cx.classList.add(podeSoltar(a, etapaCaixa(cx)) ? 'pode' : 'nao'));
+  });
+});
+RAIZ.addEventListener('dragover', ev => {
+  if (!E.arraste) return;
+  const cx = ev.target.closest && ev.target.closest('.kanban:not(.junto) .caixa');
+  RAIZ.querySelectorAll('.caixa.alvo').forEach(x => { if (x !== cx) x.classList.remove('alvo'); });
+  if (!cx || !cx.classList.contains('pode')) { ev.dataTransfer.dropEffect = 'none'; return; }
+  ev.preventDefault(); ev.dataTransfer.dropEffect = 'move';
+  cx.classList.add('alvo');
+});
+RAIZ.addEventListener('dragleave', ev => {
+  const cx = ev.target.closest && ev.target.closest('.caixa.alvo');
+  if (cx && !cx.contains(ev.relatedTarget)) cx.classList.remove('alvo');
+});
+RAIZ.addEventListener('drop', ev => {
+  const cx = ev.target.closest && ev.target.closest('.kanban:not(.junto) .caixa.pode');
+  const a = TODOS.find(x => x.id === E.arraste);
+  if (!cx || !a) return limparArraste();
+  ev.preventDefault();
+  const k = etapaCaixa(cx);
+  limparArraste();
+  moverPara(a, k);
+});
+RAIZ.addEventListener('dragend', limparArraste);
 
 /* ============================ eventos (delegados) ============================ */
 RAIZ.addEventListener('click', ev => {
@@ -1307,10 +1814,11 @@ RAIZ.addEventListener('click', ev => {
   const t = ev.target;
   const q = s => t.closest(s);
   let el;
-  if ((el = q('[data-aba]'))) { if (E.aba !== el.dataset.aba) { E.aba = el.dataset.aba; E.drop = null; E.menuAloc = null; render(); } return; }
+  if ((el = q('[data-aba]'))) { if (E.aba !== el.dataset.aba) { E.aba = el.dataset.aba; E.drop = null; E.menuAloc = null; E.vdrop = null; E.vbusca = ''; render(); } return; }
   if (q('#btFiltro')) { E.aberto = !E.aberto; E.drop = null; renderCab(); renderFiltros(); return; }
   if (q('#btAtualizar')) { const b = q('#btAtualizar'); b.classList.add('girando'); setTimeout(() => { b.classList.remove('girando'); render(); aviso('Painel atualizado'); }, 700); return; }
   if (q('[data-trinta]')) { abrirTrinta(); return; }
+  if ((el = q('[data-dia]'))) { abrirDia(el.dataset.dia); return; }
   if ((el = q('[data-info]'))) {
     const k = el.dataset.info; const abrir = !E.info.has(k);
     if (abrir) E.info.add(k); else E.info.delete(k);
@@ -1320,13 +1828,31 @@ RAIZ.addEventListener('click', ev => {
     return;
   }
   if ((el = q('[data-grupo-bt]'))) {
-    const id = el.dataset.grupoBt; const g = el.closest('.grupo-k'); const rec = !E.recolhidos.has(id);
-    if (rec) E.recolhidos.add(id); else E.recolhidos.delete(id);
+    const id = el.dataset.grupoBt; const g = el.closest('.grupo-k'); const rec = !g.classList.contains('recolhido');
+    if (g.hasAttribute('data-fechado')) { if (rec) E.recolhidos.delete('+' + id); else E.recolhidos.add('+' + id); }
+    else if (rec) E.recolhidos.add(id); else E.recolhidos.delete(id);
     g.classList.remove('pronto'); g.classList.toggle('recolhido', rec);
-    el.title = (rec ? 'Expandir ' : 'Recolher ') + id.split('|')[1];
+    el.title = rec ? 'Expandir' : 'Recolher';
     clearTimeout(g._t); if (!rec) g._t = setTimeout(() => g.classList.add('pronto'), 260);
     return;
   }
+  if ((el = q('[data-mais]'))) {
+    /* abre e fecha sem redesenhar a coluna, para a altura deslizar */
+    const k = '*' + el.dataset.mais; const abre = !E.recolhidos.has(k);
+    if (abre) E.recolhidos.add(k); else E.recolhidos.delete(k);
+    el.previousElementSibling.classList.toggle('aberto', abre);
+    el.textContent = abre ? 'Mostrar menos' : `Ver mais ${el.dataset.n}`;
+    return;
+  }
+  if ((el = q('[data-vop]')) || (el = q('[data-vrm]'))) {
+    const [tp, v] = (el.dataset.vop || el.dataset.vrm).split('|'); const k = tp === 'cart' ? 'selCart' : 'selAna';
+    const i = E[k].indexOf(v); if (i >= 0) E[k].splice(i, 1); else E[k].push(v);
+    renderVista(); return;
+  }
+  if ((el = q('[data-vlimpar]'))) { if (el.dataset.vlimpar === 'cart') E.selCart = []; else { E.selAna = []; E.selSt = []; } renderVista(); return; }
+  if ((el = q('[data-vst]'))) { const v = el.dataset.vst; const i = E.selSt.indexOf(v); if (i >= 0) E.selSt.splice(i, 1); else E.selSt.push(v); renderCorpo(); return; }
+  if (q('[data-vfechar]')) { E.vdrop = null; E.vbusca = ''; renderCorpo(); return; }
+  if ((el = q('[data-vdrop]'))) { E.vdrop = E.vdrop === el.dataset.vdrop ? null : el.dataset.vdrop; E.vbusca = ''; E.drop = null; renderFiltros(); renderVista(true); return; }
   if ((el = q('[data-st]'))) {
     if (E.stSel === el.dataset.st) return;
     E.stSel = el.dataset.st;
@@ -1336,29 +1862,40 @@ RAIZ.addEventListener('click', ev => {
 
   // dentro de um popover: tratar e não fechar
   if ((el = q('.op[data-op]'))) { alternar(E.drop, el.dataset.op); if (el.dataset.op.startsWith('q:')) E.busca = ''; render(); return; }
-  if ((el = q('[data-limpar-campo]'))) { E.F[el.dataset.limparCampo] = []; E.busca = ''; render(); return; }
+  if ((el = q('[data-limpar-campo]'))) { const k = el.dataset.limparCampo; if (k === 'mk') E.F.grp = []; E.F[k] = []; E.busca = ''; render(); return; }
+  if ((el = q('[data-mk]'))) { alternar('mk', el.dataset.mk); render(); return; }
+  if ((el = q('[data-grp]'))) { alternar('grp', el.dataset.grp); render(); return; }
   if (q('[data-fechar-drop]')) { E.drop = null; E.busca = ''; renderFiltros(); return; }
   if ((el = q('[data-per]'))) { const k = el.dataset.per; E.F.per = { p: k, de: k === 'tarde' ? 720 : EXP_INI, ate: k === 'manha' ? 720 : EXP_FIM }; render(); return; }
-  if ((el = q('[data-para]'))) { const [id, u] = el.dataset.para.split('|'); alocar(id, u); return; }
+  if ((el = q('[data-para]'))) { const [id, u] = el.dataset.para.split('|'); (E.menuModo === 'transf' ? transferir : alocar)(id, u); return; }
   if (q('[data-pop]')) return;
 
   if ((el = q('[data-drop]'))) { const k = el.dataset.drop; E.drop = E.drop === k ? null : k; E.busca = ''; renderFiltros(); return; }
-  if ((el = q('[data-mk]'))) { alternar('mk', el.dataset.mk); render(); return; }
-  if ((el = q('[data-grp]'))) { alternar('grp', el.dataset.grp); render(); return; }
   if ((el = q('[data-rm]'))) { const [k, v] = el.dataset.rm.split('|'); if (k === 'per') E.F.per = { ...PER_PADRAO }; else E.F[k] = E.F[k].filter(x => x !== v); render(); return; }
   if (q('[data-limpar]')) { E.F = FILTRO_VAZIO(); render(); return; }
-  if ((el = q('[data-filtra]'))) { const [k, v] = el.dataset.filtra.split('|'); alternar(k, v); render(); aviso('Filtro aplicado nas duas abas: <b>' + esc(rotuloValor(k, v)) + '</b>', 'fa-filter'); return; }
+  if ((el = q('[data-filtra]'))) { const [k, v] = el.dataset.filtra.split('|'); alternar(k, v); render(); aviso('Filtro aplicado em todas as abas: <b>' + esc(rotuloValor(k, v)) + '</b>', 'fa-filter'); return; }
 
   if ((el = q('[data-atuar]'))) { atuar(el.dataset.atuar); return; }
   if ((el = q('[data-sair]'))) { sair(el.dataset.sair); return; }
   if ((el = q('[data-chat]'))) { chat(el.dataset.chat); return; }
-  if ((el = q('[data-alocar]'))) { E.menuAloc = E.menuAloc === el.dataset.alocar ? null : el.dataset.alocar; render(); return; }
+  if ((el = q('[data-alocar]'))) { const mesmo = E.menuAloc === el.dataset.alocar && E.menuModo === (el.dataset.modo || 'aloc');
+    E.menuAloc = mesmo ? null : el.dataset.alocar; E.menuModo = el.dataset.modo || 'aloc'; render(); return; }
+  if ((el = q('[data-pst]'))) { E.pSt = E.pSt === el.dataset.pst ? null : el.dataset.pst; renderCorpo(); return; }
+  if ((el = q('[data-copiar]'))) { copiarProt(el.dataset.copiar); return; }
   if ((el = q('[data-card]'))) { E.menuAloc = null; abrirModal(el.dataset.card); return; }
 
   fecharFlutuantes();
 });
 document.addEventListener('click', ev => { if (!RAIZ.contains(ev.target)) fecharFlutuantes(); });
+/* redesenha a aba mantendo o combo aberto no lugar (a lista rola e a busca fica com o foco) */
+function renderVista(focar) {
+  const lista = RAIZ.querySelector('.combo-v .lista'); const st = lista ? lista.scrollTop : 0;
+  renderCorpo();
+  const nl = RAIZ.querySelector('.combo-v .lista'); if (nl) nl.scrollTop = st;
+  const i = RAIZ.querySelector('[data-vbusca]'); if (i && focar) i.focus({ preventScroll: true });
+}
 function fecharFlutuantes() {
+  if (E.vdrop) { E.vdrop = null; E.vbusca = ''; renderCorpo(); }
   if (E.drop) { E.drop = null; renderFiltros(); }
   if (E.menuAloc) { E.menuAloc = null; renderCorpo(); }
 }
@@ -1367,11 +1904,14 @@ function alternar(k, v) { const arr = E.F[k]; const i = arr.indexOf(v); if (i >=
 RAIZ.addEventListener('input', ev => {
   const i = ev.target.closest('[data-busca]');
   if (i) { E.busca = i.value; RAIZ.querySelector('.pop .lista').innerHTML = listaHTML(i.dataset.busca); }
+  const v = ev.target.closest('[data-vbusca]');
+  if (v) { E.vbusca = v.value; RAIZ.querySelector('.combo-v .lista').innerHTML = vListaHTML(v.dataset.vbusca); }
 });
 RAIZ.addEventListener('keydown', ev => {
   const i = ev.target.closest('[data-busca]');
   if (i && ev.key === 'Enter' && i.dataset.busca === 'ass' && i.value.trim()) { alternar('ass', 'q:' + i.value.trim()); E.busca = ''; render(); }
   if (ev.key === 'Escape' && E.drop) { E.drop = null; renderFiltros(); }
+  if (ev.key === 'Escape' && E.vdrop) { E.vdrop = null; E.vbusca = ''; renderCorpo(); }
 });
 RAIZ.addEventListener('change', ev => {
   const t = ev.target;
@@ -1383,7 +1923,7 @@ RAIZ.addEventListener('change', ev => {
   }
   if (t.matches('[data-dia]') && t.value !== '2026-12-23') { t.value = '2026-12-23'; aviso('No protótipo só há dados de hoje (23/12).', 'fa-info-circle'); }
 });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { const m = document.querySelector('.tk-modal'); if (m) m.remove(); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { const m = document.querySelector('.tk-modal'); if (m) { const det = m.classList.contains('det'); m.remove(); if (det) renderCorpo(); } } });
 
 /* ------------------------------ dica e aviso ------------------------------ */
 const TIP = document.createElement('div'); TIP.className = 'tk-tip'; TIP.hidden = true; document.body.appendChild(TIP);
@@ -1396,6 +1936,16 @@ function dica(html, ev) {
   TIP.style.left = x + 'px'; TIP.style.top = y + 'px';
 }
 function esconderDica() { TIP.hidden = true; }
+/* uma dica só: o title nativo vira a dica da tela na hora do hover (sem isto, o card mostrava
+   o assunto pelo navegador e, ao mesmo tempo, a dica do ícone por baixo do cursor) */
+document.addEventListener('mouseover', ev => {
+  for (let n = ev.target; n && n.nodeType === 1; n = n.parentElement) {
+    if (!n.hasAttribute('title')) continue;
+    if (!n.closest('.tk, .tk-modal')) break;
+    const t = n.getAttribute('title'); n.removeAttribute('title');
+    if (t) n.setAttribute('data-tip', esc(t));
+  }
+}, true);
 document.addEventListener('mousemove', ev => {
   if (ev.target.id === 'alvoLinha') return;
   const el = ev.target.closest && ev.target.closest('[data-tip]');
@@ -1412,7 +1962,7 @@ function aviso(html, ic) {
 /* ------------------------------ ao vivo ------------------------------ */
 setInterval(() => { const r = document.getElementById('relogio'); if (r) r.textContent = relogio(); }, 1000);
 /* a cada 30 s só o conteúdo e o cabeçalho se atualizam: filtros e rolagem ficam como estão */
-setInterval(() => { if (!E.menuAloc) { LA = filtrar(TODOS); renderCab(); renderAtivos(); renderCorpo(); } }, 30000);
+setInterval(() => { if (!E.menuAloc && !E.arraste) { LA = filtrar(TODOS); renderCab(); renderAtivos(); renderCorpo(); } }, 30000);
 
 /* o menu do Alocar flutua fixo: se a coluna rolar ou a janela mudar de tamanho, ele fecha */
 const fecharMenuAloc = ev => {
@@ -1422,6 +1972,13 @@ const fecharMenuAloc = ev => {
 RAIZ.addEventListener('scroll', fecharMenuAloc, true);
 window.addEventListener('resize', () => fecharMenuAloc());
 
+/* copiar o protocolo (cards e cabeçalho do detalhamento) */
+function copiarProt(v) {
+  (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).catch(() => {}).finally(() => aviso(`Protocolo <b>${v}</b> copiado`, 'fa-copy'));
+}
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.tk-modal [data-copiar]'); if (b) { ev.stopPropagation(); copiarProt(b.dataset.copiar); } }, true);
+
 montar();
 render();
 })();
+
