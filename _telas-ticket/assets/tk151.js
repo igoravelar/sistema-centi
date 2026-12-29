@@ -284,7 +284,7 @@ const E = {
   vdrop: null, vbusca: '',
   aberto: guardado ? guardado.aberto : false,
   F: guardado ? guardado.F : FILTRO_VAZIO(),
-  drop: null, busca: '', menuAloc: null, menuModo: 'aloc', pSt: null, stSel: 'online', info: new Set(), recolhidos: new Set(),
+  drop: null, busca: '', menuAloc: null, menuModo: 'aloc', pSt: null, mh: 'todos', info: new Set(), recolhidos: new Set(),
   geral: guardado && guardado.geral === false ? false : true,
   larg: (guardado && guardado.larg) || { e: 340, d: 390 },
 };
@@ -610,12 +610,18 @@ function indicadoresHTML(L) {
       ${modulosHTML(L)}
     </div>
     <div class="cartao c4">
-      <div class="cab-c"><h3><span class="ic az"><i class="fas fa-user-friends"></i></span>Analistas agora</h3></div>
-      <div id="anaCorpo">${analistasHTML()}</div>
-    </div>
-    <div class="cartao c4">
       <div class="cab-c"><h3><span class="ic vi"><i class="fas fa-shapes"></i></span>Natureza do atendimento</h3></div>
       ${naturezaHTML(L)}
+    </div>
+    <div class="cartao c4 fora">
+      <div class="cab-c"><h3><span class="ic vi"><i class="fas fa-moon"></i></span>Solicitações fora do horário</h3></div>
+      ${foraHTML(L)}
+    </div>
+
+    <div class="cartao c12 mapa-h${E.mh === 'fora' ? ' so-fora' : ''}" id="mapaH">
+      <div class="cab-c"><h3><span class="ic"><i class="fas fa-th"></i></span>Acionamento do Suporte por Dia e Hora</h3><span class="nota">últimos 7 dias, por hora</span><span class="esp"></span>
+        <div class="seg-mh" role="group" aria-label="Destaque do mapa"><button class="${E.mh !== 'fora' ? 'on' : ''}" data-mh="todos">Todos os horários</button><button class="${E.mh === 'fora' ? 'on' : ''}" data-mh="fora">Só fora do horário</button></div></div>
+      ${mapaHorasHTML(L)}
     </div>
 
     <div class="cartao c6">
@@ -745,40 +751,6 @@ const ST_ANA = [{ k: 'online', n: 'Livre', c: '#8FBE2F' }, { k: 'ocupado', n: 'E
 function analistasVisiveis() {
   const F = E.F;
   return ANALISTAS.filter(a => (!F.cart.length || F.cart.includes(a.eq)) && (!F.ana.length || F.ana.includes(a.u)));
-}
-function analistasHTML() {
-  const lista = analistasVisiveis();
-  const c = st => lista.filter(a => a.st === st).length;
-  return rosca(ST_ANA.map(s => ({ ...s, v: c(s.k) })), lista.length, 'ATIVOS') + `
-    <div class="divisor"></div>
-    <div class="ana-anim"><div class="ana-bloco">${listaAnaHTML()}</div></div>`;
-}
-/* nomes do status escolhido (a parte que troca com animação) */
-function listaAnaHTML() {
-  const sel = ST_ANA.find(s => s.k === E.stSel);
-  const nomes = analistasVisiveis().filter(a => a.st === sel.k).sort((a, b) => a.desde - b.desde);
-  const curso = u => TODOS.filter(x => x.analista === u && x.status === 'andamento').length;
-  return `<div class="ana-cab"><i class="qd" style="background:${sel.c}"></i><b>${sel.n}</b><span>· ${nomes.length} analista${nomes.length === 1 ? '' : 's'}</span><span class="esp"></span><span class="nota">tempo no status</span></div>
-    <div class="ana-lista">${nomes.length ? nomes.map(a => `<div class="ana-it">
-      <span class="avatar p">${iniciais(a.u)}</span>
-      <div class="ana-nm"><b>${a.u}</b><small>${a.eq}${sel.k === 'ocupado' ? ' · ' + curso(a.u) + ' em curso' : ''}</small></div>
-      <span class="ana-t" data-tip="Neste status desde ${hhmm(a.desde)}"><i class="far fa-clock"></i>${dur(agora() - a.desde)}</span></div>`).join('')
-      : '<div class="ana-vazio">Nenhum analista neste status.</div>'}</div>`;
-}
-/* troca de status: os nomes somem, a caixa muda de altura deslizando e os novos aparecem */
-function trocarListaAna() {
-  const anim = RAIZ.querySelector('#anaCorpo .ana-anim'); if (!anim) return;
-  const bloco = anim.querySelector('.ana-bloco');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { bloco.innerHTML = listaAnaHTML(); return; }
-  anim.style.height = anim.offsetHeight + 'px';
-  bloco.classList.add('saindo');
-  clearTimeout(anim._t);
-  anim._t = setTimeout(() => {
-    bloco.innerHTML = listaAnaHTML();
-    anim.style.height = bloco.offsetHeight + 'px';
-    bloco.classList.remove('saindo');
-    anim._t = setTimeout(() => { anim.style.height = ''; }, 320);
-  }, 160);
 }
 /* minigráfico ao lado do total: os últimos 30 dias; o clique abre o gráfico em barras */
 /* evolução do dia para os totalizadores: de 30 em 30 min, das 08:00 até agora */
@@ -955,6 +927,114 @@ function abrirDia(tipo) {
   document.body.appendChild(m);
   m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-fechar-modal]')) m.remove(); });
 }
+/* ---------- horários: mapa da semana e solicitações fora do expediente ---------- */
+/* expediente: 08:00–12:00 e 13:00–17:30, de segunda a sexta. A coluna das 17h é metade expediente. */
+const DIAS_MH = [['Qui', 17, 4], ['Sex', 18, 5], ['Sáb', 19, 6], ['Dom', 20, 0], ['Seg', 21, 1], ['Ter', 22, 2], ['Qua', 23, 3]];
+/* chamados por hora num dia útil típico (fora do expediente; o expediente vem das séries reais) */
+const CURVA_FORA = [0.1, 0, 0, 0, 0, 0.3, 0.9, 3.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3.4, 2.1, 1.4, 0.8, 0.4, 0.2];
+const CURVA_FDS = [0, 0, 0, 0, 0, 0, 0.2, 0.5, 1.2, 1.6, 1.5, 1.1, 0.6, 0.5, 0.6, 0.5, 0.3, 0.3, 0.2, 0.2, 0.1, 0.1, 0, 0];
+const ehFimDeSemana = d => d[2] === 6 || d[2] === 0;
+/* fração da hora h que fica fora do expediente */
+function foraFrac(d, h) {
+  if (ehFimDeSemana(d)) return 1;
+  if (h < 8 || h === 12 || h >= 18) return 1;
+  return h === 17 ? 0.5 : 0;
+}
+function mapaHoras(L) {
+  const f = TODOS.length ? L.length / TODOS.length : 0;
+  const hAgora = Math.floor(agora() / 60);
+  const fatorDia = { 4: 0.95, 5: 0.86, 1: 1.12, 2: 1, 3: 1 };
+  return DIAS_MH.map((d, di) => {
+    const hoje = di === DIAS_MH.length - 1;
+    const linha = [];
+    for (let h = 0; h < 24; h++) {
+      if (hoje && h > hAgora) { linha.push(null); continue; }
+      const r = semente(d[1] * 97 + h * 13)();
+      let v;
+      if (ehFimDeSemana(d)) v = Math.round(CURVA_FDS[h] * (d[2] === 6 ? 1.6 : 0.7) * (0.7 + r * 0.6) * f * 1.4);
+      else if (h >= 8 && h <= 17) {
+        const i = h - 8;
+        if (hoje) v = L.filter(a => Math.floor(a.ini / 60) === h).length;
+        else if (d[1] === 22) v = Math.round(ONTEM[i] * f);
+        else if (d[1] === 21) v = Math.round(ANTEONTEM[i] * f);
+        else v = Math.round(ONTEM[i] * fatorDia[d[2]] * (0.85 + r * 0.3) * f);
+      } else v = Math.round(CURVA_FORA[h] * fatorDia[d[2]] * (0.6 + r * 0.8) * f * 1.3);
+      linha.push(v);
+    }
+    return { d, hoje, linha };
+  });
+}
+const COR_MH = ['#F1F3EC', '#E2ECC7', '#C5DC8A', '#9DBE45', '#6F9018'];
+function nivelMH(v, max) { if (!v) return 0; return Math.min(4, 1 + Math.floor((v / max) * 3.999)); }
+function mapaHorasHTML(L) {
+  const M = mapaHoras(L);
+  const vals = M.flatMap(x => x.linha.filter(v => v != null));
+  const max = Math.max(4, ...vals);
+  const passo = Math.ceil(max / 4);
+  const horas = [...Array(24).keys()];
+  const exp = h => h >= 8 && h < 12 ? 'e' : h >= 13 && h < 17 ? 'e' : h === 17 ? 'e meio' : '';
+  const cab = `<div class="mh-cab"><span></span>${horas.map(h => `<span class="${exp(h) ? 'ex' : ''}">${String(h).padStart(2, '0')}h</span>`).join('')}</div>
+    <div class="mh-faixa"><span></span>${horas.map(h => `<i class="${exp(h)}"></i>`).join('')}</div>`;
+  const linhas = M.map(({ d, hoje, linha }) => `<div class="mh-linha${hoje ? ' hoje' : ''}"><span class="mh-dia">${d[0]} <b>${d[1]}</b>${hoje ? '<em>hoje</em>' : ''}</span>${linha.map((v, h) => {
+      const ff = foraFrac(d, h);
+      if (v == null) return `<span class="mh-c futuro" data-tip="${d[0]} ${d[1]}/12 · ${String(h).padStart(2, '0')}h–${String(h + 1).padStart(2, '0')}h<br>ainda não chegou"></span>`;
+      const quando = ehFimDeSemana(d) ? 'fim de semana' : ff === 1 ? 'fora do horário' : ff ? 'expediente até 17:30' : 'no expediente';
+      return `<span class="mh-c n${nivelMH(v, max)}${ff ? ' fora' : ' dentro'}${ff && ff < 1 ? ' meio' : ''}" data-tip="<b>${d[0]} ${d[1]}/12 · ${String(h).padStart(2, '0')}h–${String(h + 1).padStart(2, '0')}h</b><br>${v} acionamento${v === 1 ? '' : 's'} · ${quando}"></span>`;
+    }).join('')}</div>`).join('');
+  const leg = `<div class="mh-leg"><span class="t">Acionamentos por hora</span>${[0, 1, 2, 3, 4].map(n => `<span class="mh-lg"><i style="background:${COR_MH[n]}"></i>${n === 0 ? '0' : `${(n - 1) * passo + 1}${n === 4 ? '+' : '–' + n * passo}`}</span>`).join('')}
+    <span class="esp"></span><span class="mh-lg"><i class="exp"></i>Expediente: 08:00–12:00 e 13:00–17:30, seg. a sex.</span></div>`;
+  // destaques
+  let pico = { v: -1 }, picoFora = { v: -1 }; const porHoraFora = Array(24).fill(0); const porHoraDentro = Array(24).fill(0);
+  M.forEach(({ d, linha }) => linha.forEach((v, h) => {
+    if (v == null) return; const ff = foraFrac(d, h);
+    if (v > pico.v) pico = { v, d, h };
+    if (ff === 1 && v > picoFora.v) picoFora = { v, d, h };
+    if (!ehFimDeSemana(d)) { porHoraFora[h] += v * ff; porHoraDentro[h] += v * (1 - ff); }
+  }));
+  const hFora = porHoraFora.indexOf(Math.max(...porHoraFora));
+  const util = [8, 9, 10, 11, 13, 14, 15, 16];
+  const hCalmo = util.reduce((m, h) => porHoraDentro[h] < porHoraDentro[m] ? h : m, util[0]);
+  const hh = h => String(h).padStart(2, '0') + 'h';
+  const dest = `<div class="mh-dest">
+    <div class="d"><span class="ic"><i class="fas fa-mountain"></i></span><div><small>Pico da semana</small><b>${pico.d[0]} ${pico.d[1]} · ${hh(pico.h)}–${hh(pico.h + 1)}</b><span>${pico.v} acionamentos na hora</span></div></div>
+    <div class="d"><span class="ic vi"><i class="fas fa-moon"></i></span><div><small>Horário fora do expediente mais procurado</small><b>${hh(hFora)}–${hh(hFora + 1)}</b><span>${Math.round(porHoraFora[hFora])} pedidos em dias úteis</span></div></div>
+    <div class="d"><span class="ic az"><i class="fas fa-mug-hot"></i></span><div><small>Hora mais tranquila do expediente</small><b>${hh(hCalmo)}–${hh(hCalmo + 1)}</b><span>boa janela para pausas e treinamentos</span></div></div>
+  </div>`;
+  return `<div class="mh-grade">${cab}${linhas}</div>${leg}${dest}`;
+}
+function foraHTML(L) {
+  const M = mapaHoras(L);
+  const hoje = M[M.length - 1];
+  const somaFora = (x, pred) => x.linha.reduce((t, v, h) => t + (v != null && pred(h) ? v * foraFrac(x.d, h) : 0), 0);
+  const nHoje = Math.round(somaFora(hoje, () => true));
+  const uteis = M.filter(x => !ehFimDeSemana(x.d) && !x.hoje);
+  const hAg = Math.floor(agora() / 60);   // compara com os outros dias úteis até a mesma hora
+  const media = uteis.length ? Math.round(uteis.reduce((t, x) => t + somaFora(x, h => h <= hAg), 0) / uteis.length) : 0;
+  const semana = M.filter(x => !x.hoje);
+  const faixa = pred => Math.round(semana.filter(x => !ehFimDeSemana(x.d)).reduce((t, x) => t + somaFora(x, pred), 0));
+  const fx = [
+    { n: 'Antes das 08:00', v: faixa(h => h < 8), ic: 'fa-cloud-sun', tip: 'De 00:00 às 08:00, em dias úteis' },
+    { n: 'Almoço, 12:00–13:00', v: faixa(h => h === 12), ic: 'fa-utensils', tip: 'Intervalo do almoço do suporte' },
+    { n: 'Depois das 17:30', v: faixa(h => h >= 17), ic: 'fa-moon', tip: 'De 17:30 à meia-noite, em dias úteis' },
+    { n: 'Fim de semana', v: Math.round(semana.filter(ehFimDeSemanaL).reduce((t, x) => t + somaFora(x, () => true), 0)), ic: 'fa-calendar-week', tip: 'Sábado e domingo inteiros' },
+  ];
+  const tot = soma(fx, x => x.v); const mx = Math.max(1, ...fx.map(x => x.v));
+  const topo = fx.reduce((m, x) => x.v > m.v ? x : m, fx[0]);
+  const DICA = {
+    'Antes das 08:00': `Abrir o chat às <b>07:30</b> atenderia boa parte deles sem fila no início do dia.`,
+    'Almoço, 12:00–13:00': `Escalonar o almoço da equipe manteria o chat aberto entre <b>12:00 e 13:00</b>.`,
+    'Depois das 17:30': `Um plantão até as <b>18:30</b> atenderia boa parte deles no mesmo dia.`,
+    'Fim de semana': `Um plantão no <b>sábado de manhã</b> atenderia boa parte deles.`,
+  };
+  const delta = nHoje - media;
+  return `<div class="fora-topo"><span class="fora-n num">${nHoje}</span><div class="fora-t"><b>hoje até ${hhmm(agora())}</b><span>${delta === 0 ? 'igual à' : `<span class="delta ${delta > 0 ? 'sobe' : 'desce'}"><i class="fas fa-arrow-${delta > 0 ? 'up' : 'down'}"></i>${Math.abs(delta)}</span> vs.`} média de ${media} até esta hora</span></div></div>
+    <div class="divisor"></div>
+    <div class="fora-cab"><span>Últimos 7 dias, por faixa</span><b class="num">${tot}</b></div>
+    <div class="fora-fx">${fx.map(x => `<div class="fx" data-tip="<b>${esc(x.n)}</b><br>${x.v} pedidos · ${pct(x.v, tot)}% dos fora do horário<br>${esc(x.tip)}">
+      <i class="fas ${x.ic}"></i><span class="nm">${x.n}</span><span class="tr"><i style="width:${x.v * 100 / mx}%"></i></span><b class="num">${x.v}</b></div>`).join('')}</div>
+    <div class="fora-dica"><i class="fas fa-lightbulb"></i><span>A faixa com mais pedidos é <b>${topo.n.toLowerCase()}</b> (${pct(topo.v, tot)}%). ${DICA[topo.n]}</span></div>`;
+}
+const ehFimDeSemanaL = x => ehFimDeSemana(x.d);
 function naturezaHTML(L) {
   const c = k => L.filter(a => PROB[a.prob].classe === k).length;
   const canais = ['ViCenti', 'Telefone', 'E-mail', 'WhatsApp'].map(k => [k, L.filter(a => a.canal === k).length]);
@@ -973,22 +1053,20 @@ function porAnalista(L) {
 function rankingHTML(L) {
   const R = porAnalista(L).sort((a, b) => b.n - a.n || b.res - a.res).slice(0, 8);
   if (!R.length) return vazio('Sem atendimentos para ranquear.');
-  const max = R[0].n;
-  return `<table class="rank"><thead><tr><th style="width:38px">#</th><th>Especialista</th><th class="d">Atendimentos</th><th class="d">Resolvidos</th><th class="d">Tempo médio</th><th class="d">Destaque</th></tr></thead><tbody>
+  return `<table class="rank rank-at"><thead><tr><th style="width:38px">#</th><th>Analista</th><th>Equipe</th><th class="d">Em andamento</th><th class="d">Resolvidos</th><th class="d">Atendimentos</th><th class="d">Tempo médio</th></tr></thead><tbody>
   ${R.map((r, i) => `<tr data-filtra="ana|${r.u}" style="cursor:pointer"><td><span class="pos p${i + 1}">${i + 1}</span></td>
-    <td><div class="pessoa"><span class="avatar p">${iniciais(r.u)}</span><div><div class="nm">${r.u}</div><div class="eq">${ANA[r.u].eq}</div></div></div></td>
-    <td class="d"><div class="inline-bar"><span class="tr"><i style="width:${r.n * 100 / max}%;background:#A9C95C"></i></span><b class="num">${r.n}</b></div></td>
-    <td class="d num">${r.res}</td><td class="d num">${r.durs.length ? dur(soma(r.durs, x => x) / r.durs.length) : '—'}</td>
-    <td class="d">${r.pos >= 2 ? `<span class="selo v"><i class="fas fa-thumbs-up"></i>${r.pos} boas práticas</span>` : '<span style="color:var(--tx3)">—</span>'}</td></tr>`).join('')}
+    <td><span class="nm">${r.u}</span></td><td class="eq">${ANA[r.u].eq}</td>
+    <td class="d num" data-tip="${r.n - r.res} em curso, contando os inativos">${r.n - r.res}</td><td class="d num">${r.res}</td><td class="d"><b class="num">${r.n}</b></td>
+    <td class="d num" data-tip="Da abertura do chat ao encerramento, só dos resolvidos">${r.durs.length ? dur(soma(r.durs, x => x) / r.durs.length) : '—'}</td></tr>`).join('')}
   </tbody></table>`;
 }
 function rankingVfHTML(L) {
   const R = porAnalista(L).sort((a, b) => b.vf - a.vf || (b.vf / b.n) - (a.vf / a.n)).slice(0, 8);
   if (!R.length) return vazio('Sem atendimentos para ranquear.');
   const max = Math.max(1, R[0].vf);
-  return `<table class="rank"><thead><tr><th style="width:38px">#</th><th>Especialista</th><th class="d">Acionamentos</th><th class="d">% dos atend.</th><th class="d">Sugerido, não usado</th></tr></thead><tbody>
+  return `<table class="rank rank-at"><thead><tr><th style="width:38px">#</th><th>Analista</th><th>Equipe</th><th class="d">Acionamentos</th><th class="d">% dos atend.</th><th class="d">Sugerido, não usado</th></tr></thead><tbody>
   ${R.map((r, i) => `<tr data-filtra="ana|${r.u}" style="cursor:pointer"><td><span class="pos p${i + 1}">${i + 1}</span></td>
-    <td><div class="pessoa"><span class="avatar p" style="background:var(--az-s);color:var(--az)">${iniciais(r.u)}</span><div><div class="nm">${r.u}</div><div class="eq">${ANA[r.u].eq}</div></div></div></td>
+    <td><span class="nm">${r.u}</span></td><td class="eq">${ANA[r.u].eq}</td>
     <td class="d"><div class="inline-bar"><span class="tr"><i style="width:${r.vf * 100 / max}%;background:#7FA8E0"></i></span><b class="num">${r.vf}</b></div></td>
     <td class="d num">${pct(r.vf, r.n)}%</td>
     <td class="d">${r.sug ? `<span class="selo la" data-tip="O VicentiFULL tinha base para resolver e não foi acionado"><i class="fas fa-magic"></i>${r.sug}</span>` : '<span class="selo v"><i class="fas fa-check"></i>0</span>'}</td></tr>`).join('')}
@@ -1013,11 +1091,16 @@ function ondasHTML(L) {
 function clientesHTML(L) {
   const g = {};
   L.forEach(a => { const x = g[a.cliente] = g[a.cliente] || { c: a.cliente, n: 0, mods: {} }; x.n++; x.mods[a.mod] = (x.mods[a.mod] || 0) + 1; });
-  const R = Object.values(g).sort((a, b) => b.n - a.n).slice(0, 8);
+  const R = Object.values(g).sort((a, b) => b.n - a.n || a.c.localeCompare(b.c)).slice(0, 15);
   if (!R.length) return vazio('Sem clientes com estes filtros.');
-  return `<table class="rank"><tbody>${R.map((r, i) => `<tr data-filtra="cli|${r.c}" style="cursor:pointer"><td style="width:38px"><span class="pos p${i + 1}">${i + 1}</span></td>
-    <td><b style="font-weight:600">${r.c}</b><div style="display:flex;gap:4px;margin-top:3px">${Object.entries(r.mods).sort((a, b) => b[1] - a[1]).map(([m, q]) => `<span class="tag-mod" data-tip="${q} atendimento${q > 1 ? 's' : ''} em ${m}">${m}<b class="num">${q}</b></span>`).join('')}</div></td>
-    <td class="d"><b class="num" style="font-size:15px">${r.n}</b></td></tr>`).join('')}</tbody></table>`;
+  const totMod = {}; R.forEach(r => Object.entries(r.mods).forEach(([m, q]) => { totMod[m] = (totMod[m] || 0) + q; }));
+  const mods = Object.keys(totMod).sort((a, b) => totMod[b] - totMod[a] || a.localeCompare(b));
+  const max = Math.max(...R.flatMap(r => Object.values(r.mods)));
+  const tom = q => ['', '#F1F6E3', '#E2ECC7', '#CFE0A0'][Math.min(3, Math.ceil(q / max * 3))];
+  return `<div class="cli-grade"><table class="rank cli-g"><thead><tr><th>Cliente</th>${mods.map(m => `<th class="c" data-tip="${esc(MODULOS[m] || m)}">${m}</th>`).join('')}<th class="d">Total</th></tr></thead><tbody>
+    ${R.map(r => `<tr data-filtra="cli|${r.c}" style="cursor:pointer"><td class="nm">${r.c}</td>${mods.map(m => { const q = r.mods[m] || 0;
+      return q ? `<td class="c num" style="background:${tom(q)}" data-tip="${r.c} · ${q} atendimento${q > 1 ? 's' : ''} em ${m}">${q}</td>` : '<td class="c vz">·</td>'; }).join('')}<td class="d"><b class="num">${r.n}</b></td></tr>`).join('')}
+    </tbody><tfoot><tr><td>Total</td>${mods.map(m => `<td class="c num">${totMod[m]}</td>`).join('')}<td class="d num">${soma(R, r => r.n)}</td></tr></tfoot></table></div>`;
 }
 function marcasDiaHTML(L) {
   const COR = { critica: '#E08A7C', atencao: '#EDB27A', leve: '#C9CDBE', positiva: '#A9C95C', info: '#7FA8E0' };
@@ -1853,11 +1936,10 @@ RAIZ.addEventListener('click', ev => {
   if ((el = q('[data-vst]'))) { const v = el.dataset.vst; const i = E.selSt.indexOf(v); if (i >= 0) E.selSt.splice(i, 1); else E.selSt.push(v); renderCorpo(); return; }
   if (q('[data-vfechar]')) { E.vdrop = null; E.vbusca = ''; renderCorpo(); return; }
   if ((el = q('[data-vdrop]'))) { E.vdrop = E.vdrop === el.dataset.vdrop ? null : el.dataset.vdrop; E.vbusca = ''; E.drop = null; renderFiltros(); renderVista(true); return; }
-  if ((el = q('[data-st]'))) {
-    if (E.stSel === el.dataset.st) return;
-    E.stSel = el.dataset.st;
-    RAIZ.querySelectorAll('#anaCorpo [data-st]').forEach(x => x.classList.toggle('escolhido', x.dataset.st === E.stSel));
-    trocarListaAna(); return;
+  if ((el = q('[data-mh]'))) {
+    E.mh = el.dataset.mh;
+    const m = RAIZ.querySelector('#mapaH'); m.classList.toggle('so-fora', E.mh === 'fora');
+    m.querySelectorAll('[data-mh]').forEach(x => x.classList.toggle('on', x === el)); return;
   }
 
   // dentro de um popover: tratar e não fechar
