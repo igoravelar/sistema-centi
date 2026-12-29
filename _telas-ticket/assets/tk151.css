@@ -152,9 +152,9 @@
 .pop .op:hover { background: var(--v1); }
 .pop .op .ck {
   width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid #C8CDBE;
-  display: grid; place-items: center; color: #fff; font-size: 9px; flex: 0 0 auto;
+  display: grid; place-items: center; color: transparent; font-size: 9px; flex: 0 0 auto;
 }
-.pop .op.marcada .ck { background: var(--v); border-color: var(--v); }
+.pop .op.marcada .ck { background: var(--v); border-color: var(--v); color: #fff; }
 .pop .op .txt { flex: 1; }
 .pop .op .txt small { display: block; color: var(--tx3); font-size: 11px; }
 .pop .op .q { color: var(--tx3); font-size: 11.5px; }
@@ -414,30 +414,16 @@
 .linha-r .vz i { font-size: 8.5px; }
 .linha-r .vfb { padding: 1px 5px; border-radius: 5px; background: var(--az-s); color: var(--az); font-size: 10px; font-weight: 800; }
 .mais-r { align-self: flex-start; margin: 1px 0 2px 2px; padding: 2px 8px; border: 0; border-radius: 6px; background: none; color: var(--v-esc); font: inherit; font-size: 11.5px; cursor: pointer; }
-/* seletor de colunas das abas Carteira e Analista */
-.sel-vista { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; flex-shrink: 0; position: relative; z-index: 6; }
-.sel-vista .rot { display: inline-flex; align-items: center; gap: 7px; margin-right: 2px; color: #E4ECD6; font-size: 12px; font-weight: 700; }
-.sel-vista .rot i { color: #CFE59A; }
-.combo-v { position: relative; width: 250px; }
-.combo-v .sel { height: 30px; border-color: transparent; cursor: pointer; }
-.combo-v .pop { width: 300px; max-height: 380px; }
-.combo-v .op { cursor: pointer; }
-.dot-v { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.st-v { display: flex; gap: 6px; padding-left: 8px; margin-left: 2px; border-left: 1px solid rgba(255,255,255,.2); }
-.marcados-v { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-left: 8px; margin-left: 2px; border-left: 1px solid rgba(255,255,255,.2); }
-.marcados-v:not(:has(> *)) { display: none; }
-.chip-v.fixo { cursor: default; padding-right: 4px; }
-.chip-v.fixo button { width: 20px; height: 20px; border: 0; border-radius: 5px; background: none; color: var(--tx3); display: grid; place-items: center; font-size: 10px; cursor: pointer; }
-.chip-v.fixo button:hover { background: var(--v2); color: var(--v-esc); }
-.limpar-v { border: 0; background: none; color: #CFE59A; font: inherit; font-size: 12px; cursor: pointer; padding: 0 4px; }
-.dica-v { color: #C9D6B5; font-size: 12px; }
-.chip-v { height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.1); color: #EEF3E4; font: inherit; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: background .15s, color .15s; }
-.chip-v:hover { background: rgba(255,255,255,.2); }
-.chip-v b { min-width: 18px; height: 17px; padding: 0 5px; border-radius: 9px; background: rgba(255,255,255,.18); font-size: 10.5px; display: inline-grid; place-items: center; }
-.chip-v.on { background: #fff; border-color: #fff; color: var(--v-esc); }
-.chip-v.on b { background: var(--v2); color: var(--v-esc); }
-.chip-v.zero { opacity: .6; }
-.chip-v .dot { width: 8px; height: 8px; border-radius: 50%; }
+/* status do analista dentro da combo Analista do filtro */
+.dot-v { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+.pop .op .dot-v { margin-right: -2px; }
+.st-pop { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 10px 8px; padding-bottom: 10px; border-bottom: 1px solid var(--bd); }
+.st-op { height: 26px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--bd); background: none; color: var(--tx2); font: inherit; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: background .15s, border-color .15s; }
+.st-op:hover { background: var(--v1); }
+.st-op .dot { width: 8px; height: 8px; border-radius: 50%; }
+.st-op b { min-width: 17px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--bd2, #EEF0E9); font-size: 10px; display: inline-grid; place-items: center; }
+.st-op.on { background: var(--v1); border-color: var(--v4); color: var(--v-esc); }
+.st-op.on b { background: var(--v2); }
 .caixa {
   --corpo: #F5F6F2; --barra: #E1E5D9; --ic: var(--v-esc);
   min-height: 0; display: flex; flex-direction: column; overflow: hidden;
@@ -981,8 +967,8 @@
 .tk-tip .sobe-t { color: #F2A795; } .tk-tip .cai-t { color: #BEDD7E; }
 
 /* ===== links de texto: regular e sublinhados ===== */
-.limpar, .limpar-v, .mais-r, .pop .rodape button { font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
-.limpar:hover, .limpar-v:hover, .mais-r:hover, .pop .rodape button:hover { text-decoration-thickness: 2px; background: none; }
+.limpar, .mais-r, .pop .rodape button { font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+.limpar:hover, .mais-r:hover, .pop .rodape button:hover { text-decoration-thickness: 2px; background: none; }
 
 /* ===== botões de preenchimento verde: hover verde escuro, ícone e texto verde claro ===== */
 .bt-quad:hover, .bt-quad.aberto:hover, .bt-atualizar:hover,
@@ -1342,3 +1328,14 @@ html[data-tema="escuro"] .g-tempo i.esp30, html[data-tema="escuro"] .g-tempo .le
 html[data-tema="escuro"] .g-kpi.atn { border-color: #5A4524; background: #2E2619; }
 html[data-tema="escuro"] .g-kpi.atn b { color: #F0A35E; }
 html[data-tema="escuro"] .g-kpi.ruim { border-color: #5C302A; background: #301F1C; }
+/* legenda da corrida: nome da série e, embaixo, o total do dia */
+.legenda.corrida { gap: 18px; align-items: flex-start; }
+.legenda.corrida .lg-it { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; cursor: default; }
+.legenda.corrida .lg-it b { padding-left: 22px; font-size: 15px; font-weight: 800; color: var(--tx); line-height: 1.1; }
+.legenda.corrida .lg-it b small { font-size: 11px; font-weight: 500; color: var(--tx3); }
+/* Intervenção imediata (aba Especialista): a coluna que o ViCenti preenche com os casos críticos */
+.kanban.k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.caixa.intervencao { flex: 1; --ic: var(--ve); }
+.card .diag-vc { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0 2px; padding: 5px 8px; border-radius: 7px; background: var(--ve-s); color: var(--ve); font-size: 11.5px; font-weight: 600; line-height: 1.35; }
+.card .diag-vc i { font-size: 10px; margin-top: 2px; }
+.card .diag-vc span::first-letter { text-transform: uppercase; }

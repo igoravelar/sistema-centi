@@ -9,91 +9,7 @@
 (function () {
 'use strict';
 
-/* --------------------------- shell do app Ticket --------------------------- */
-Object.assign(ICO, {
-  ticket:   '<path d="M3 7h18v3.2a1.8 1.8 0 0 0 0 3.6V17H3v-3.2a1.8 1.8 0 0 0 0-3.6z"/><line x1="14" y1="7" x2="14" y2="17" stroke-dasharray="2 2.2"/>',
-  dados:    '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
-  terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7,9 10,12 7,15"/><line x1="12" y1="15" x2="17" y2="15"/>',
-  relat:    '<path d="M3 3v18h18"/><line x1="8" y1="16" x2="8" y2="11"/><line x1="13" y1="16" x2="13" y2="7"/><line x1="18" y1="16" x2="18" y2="13"/>',
-  servidor: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><line x1="7" y1="6.5" x2="7.01" y2="6.5"/><line x1="7" y1="17.5" x2="7.01" y2="17.5"/>',
-  mapa:     '<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/>',
-  balao:    '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/>',
-  pizza:    '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
-});
-
-const MODULOS_TICKET = [
-  { nome: 'Ticket', ico: 'ticket', subs: [
-      { nome: 'TK150 Tela Atendimento', ico: 'balao' },
-      { nome: 'TK151 Painel Atendimentos', ico: 'pizza', href: 'tk151.html', paginas: ['tk151.html'] },
-    ] },
-  { nome: 'Dados Mestres',   ico: 'dados' },
-  { nome: 'Gerais',          ico: 'gerais' },
-  { nome: 'Configurações',   ico: 'engrenagens' },
-  { nome: 'DevOps',          ico: 'terminal' },
-  { nome: 'Relatórios',      ico: 'relat' },
-  { nome: 'Infraestrutura',  ico: 'servidor' },
-  { nome: 'Registro Viagem', ico: 'mapa' },
-  { nome: 'CRM',             ico: 'pessoas' },
-  { nome: 'Financeiro',      ico: 'financeiro' },
-  { nome: 'GED',             ico: 'pasta' },
-];
-ABAS.tk151 = { cod: 'TK151', rotulo: 'Painel de Atendimentos', href: 'tk151.html', fechavel: true };
-/* a tela fica em _telas-ticket: marca e Início apontam para o protótipo em ../app */
-ABAS.home.href = '../app/prototipo.html';
-
-const main = montarShell('tk151', {
-  modulos: MODULOS_TICKET, contexto: 'ticket',
-  marca: { src: '../app/assets/img/marca-centi.png', alt: 'Centi' },
-});
-const tela = document.createElement('div');
-tela.className = 'tela';
-tela.innerHTML = '<div class="tk" id="tk"></div>';
-main.appendChild(tela);
-const RAIZ = document.getElementById('tk');
-
-/* chave do modo escuro: o ícone "Alternar exibição" da barra de abas liga e desliga o tema escuro.
-   Por enquanto o escuro vale só para as telas do menu Ticket: a escolha fica numa chave própria
-   (centi:tema-ticket), sem mexer no tema das Preferências, que vale para as outras telas */
-const CHAVE_TEMA_TICKET = 'centi:tema-ticket';
-const ICO_CHAVE = {
-  off: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="8" cy="12" r="3" fill="currentColor"/>',
-  // ligado: a pílula cheia com o furo da bolinha à direita (evenodd, sem cores escritas, que o tema trocaria)
-  on: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7 7h10a5 5 0 0 1 0 10H7a5 5 0 0 1 0-10zM13 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0z"/>',
-};
-function temaTicket() { try { return localStorage.getItem(CHAVE_TEMA_TICKET); } catch { return null; } }
-function ligarChaveTema() {
-  const bt = document.querySelector('.doctabs-controles button[title="Alternar exibição"]');
-  if (!bt || typeof aplicarAparencia !== 'function') return;
-  const fonte = () => (typeof lerPrefs === 'function' ? lerPrefs().fonte : 0);
-  // a versão anterior gravava o escuro nas Preferências (e escurecia as outras telas): passa para a chave do Ticket, uma vez
-  try {
-    if (!localStorage.getItem('centi:tema-ticket-migrado')) {
-      const p = lerPrefs();
-      if (p.tema === 'escuro' && temaTicket() == null) { localStorage.setItem(CHAVE_TEMA_TICKET, 'escuro'); p.tema = 'claro'; gravarPrefs(p); }
-      localStorage.setItem('centi:tema-ticket-migrado', '1');
-    }
-  } catch {}
-  // o shell já aplicou o tema das Preferências; nas telas do Ticket vale o tema do Ticket
-  aplicarAparencia(temaTicket() === 'escuro' ? 'escuro' : 'claro', fonte());
-  const escuro = () => document.documentElement.dataset.tema === 'escuro';
-  const pinta = () => {
-    const e = escuro();
-    bt.title = e ? 'Voltar para o modo claro' : 'Ativar o modo escuro';
-    bt.setAttribute('aria-pressed', String(e));
-    bt.classList.toggle('chave-on', e);
-    bt.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO_CHAVE[e ? 'on' : 'off']}</svg>`;
-  };
-  bt.addEventListener('click', () => {
-    const novo = escuro() ? 'claro' : 'escuro';
-    try { localStorage.setItem(CHAVE_TEMA_TICKET, novo); } catch {}
-    document.documentElement.classList.add('trocando-tema');
-    aplicarAparencia(novo, fonte());
-    pinta();
-    setTimeout(() => document.documentElement.classList.remove('trocando-tema'), 350);
-  });
-  pinta();
-}
-ligarChaveTema();
+const RAIZ = montarTelaTicket('tk151');
 
 /* ------------------------------- utilitários ------------------------------- */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -112,8 +28,10 @@ function normal(m, sd) { return m + sd * Math.sqrt(-2 * Math.log(rnd() || 1e-9))
 
 /* "agora" do protótipo: 23/12/2026 às 14:35, andando com o relógio */
 const AGORA_BASE = 14 * 60 + 35;
-/* expediente do suporte: 08:00 às 17:30 (vale para todas as abas) */
-const EXP_INI = 8 * 60, EXP_FIM = 17 * 60 + 30;
+/* expediente do suporte: 08:00 às 17:30, e às 17:00 na sexta (vale para todas as abas) */
+const DIA_D = new Date(2026, 11, 23);   // o dia do protótipo
+const fimDoDia = d => (d.getDay() === 5 ? 17 * 60 : 17 * 60 + 30);
+const EXP_INI = 8 * 60, EXP_FIM = fimDoDia(DIA_D);
 const T0 = Date.now();
 const agora = () => AGORA_BASE + (Date.now() - T0) / 60000;
 const EU = 'igor.avelar';
@@ -290,6 +208,20 @@ function urg(a) {
   const t = a.status === 'fila' ? (agora() - a.ini) / 4 : 0;
   return mk + h + t;
 }
+/* intervenção imediata: o ViCenti lê as marcações Técnicas e de Condução e o ânimo do cliente
+   e separa só os casos muito críticos. Depois que um especialista atua, o caso não volta para cá. */
+function diagCritico(a) {
+  if (a.status !== 'andamento' || a.especialista || a.intervido) return null;
+  const crit = a.marcas.filter(m => MK[m].gr === 'critica' && (MK[m].g === 'TEC' || MK[m].g === 'CON'));
+  const aten = a.marcas.filter(m => MK[m].gr === 'atencao' && (MK[m].g === 'TEC' || MK[m].g === 'CON'));
+  const irritado = a.humor === 'irritado';
+  if (crit.length >= 2 || (crit.length && (aten.length || irritado))) {
+    const partes = [...crit, ...aten].slice(0, 2).map(m => MK[m].n.toLowerCase());
+    if (irritado) partes.push('cliente irritado');
+    return partes.join(' + ');
+  }
+  return null;
+}
 const nivelUrg = a => { const u = urg(a); return u >= 16 ? 'urg' : u >= 9 ? 'atn' : ''; };
 
 let TODOS = gerar();
@@ -320,12 +252,10 @@ const ABAS_TK = [
   ['recorrencia', 'fa-redo-alt', 'Recorrências'],
   ['geral', 'fa-hands-helping', 'Especialista'],
 ];
-const FILTRO_VAZIO = () => ({ mod: [], cart: [], ana: [], ass: [], cli: [], comp: [], mk: [], grp: [], per: { ...PER_PADRAO } });
+const FILTRO_VAZIO = () => ({ mod: [], cart: [], ana: [], st: [], ass: [], cli: [], comp: [], mk: [], grp: [], per: { ...PER_PADRAO } });
 const guardado = lerEstado('tk151');
 const E = {
   aba: guardado && guardado.aba ? guardado.aba : 'indicadores',
-  selCart: (guardado && guardado.selCart) || [], selAna: (guardado && guardado.selAna) || [], selSt: (guardado && guardado.selSt) || [],
-  vdrop: null, vbusca: '',
   aberto: guardado ? guardado.aberto : false,
   F: guardado ? guardado.F : FILTRO_VAZIO(),
   drop: null, busca: '', menuAloc: null, menuModo: 'aloc', pSt: null, mh: 'todos', info: new Set(), recolhidos: new Set(),
@@ -339,12 +269,13 @@ if (E.aba === 'atuacao') E.aba = 'geral';   // a antiga aba Atuação virou Espe
 if (!ABAS_TK.some(x => x[0] === E.aba)) E.aba = 'indicadores';
 if (URLP.get('filtros')) E.aberto = URLP.get('filtros') === '1';
 if (guardado && guardado.atuacoes) {
-  guardado.atuacoes.forEach(([id, esp, an, st, fim]) => { const a = TODOS.find(x => x.id === id); if (a) { a.especialista = esp; a.analista = an; a.status = st; a.alocado = true; if (fim) a.fim = fim; if (an && ANA[an]) a.carteira = ANA[an].eq; } });
+  guardado.atuacoes.forEach(([id, esp, an, st, fim, iv]) => { const a = TODOS.find(x => x.id === id); if (a) { a.especialista = esp; if (iv) a.intervido = true; a.analista = an; a.status = st; a.alocado = true; if (fim) a.fim = fim; if (an && ANA[an]) a.carteira = ANA[an].eq; } });
 }
+if (!E.F.st) E.F.st = [];
 if (E.F.per && E.F.per.p === 'dia') E.F.per = { ...PER_PADRAO };
 guardarEstadoAoSair('tk151', () => ({
-  aba: E.aba, aberto: E.aberto, F: E.F, geral: E.geral, larg: E.larg, selCart: E.selCart, selAna: E.selAna, selSt: E.selSt,
-  atuacoes: TODOS.filter(a => a.especialista || a.alocado).map(a => [a.id, a.especialista, a.analista, a.status, a.fim || 0]),
+  aba: E.aba, aberto: E.aberto, F: E.F, geral: E.geral, larg: E.larg,
+  atuacoes: TODOS.filter(a => a.especialista || a.alocado || a.intervido).map(a => [a.id, a.especialista, a.analista, a.status, a.fim || 0, a.intervido ? 1 : 0]),
 }));
 
 /* ------------------------------ filtros ------------------------------ */
@@ -386,6 +317,7 @@ function filtrar(lista, pular) {
     (pular === 'mod'  || !F.mod.length  || F.mod.includes(a.mod)) &&
     (pular === 'cart' || !F.cart.length || F.cart.includes(a.carteira)) &&
     (pular === 'ana'  || !F.ana.length  || F.ana.includes(a.analista)) &&
+    (pular === 'ana'  || !F.st.length   || (a.analista && ANA[a.analista] && F.st.includes(ANA[a.analista].st))) &&
     (pular === 'ass'  || !F.ass.length  || F.ass.some(t => casaAssunto(a, t))) &&
     (pular === 'cli'  || !F.cli.length  || F.cli.includes(a.cliente)) &&
     (pular === 'comp' || !F.comp.length || F.comp.some(c => COMPORTAMENTOS.find(x => x[0] === c)[1](a))) &&
@@ -399,7 +331,8 @@ function opcoes(k) {
   const cont = f => base.filter(f).length;
   if (k === 'mod')  return Object.keys(MODULOS).map(m => ({ v: m, t: m, sub: MODULOS[m], q: cont(a => a.mod === m) }));
   if (k === 'cart') return CARTEIRAS.map(c => ({ v: c, t: c, q: cont(a => a.carteira === c) }));
-  if (k === 'ana')  return ANALISTAS.map(a => ({ v: a.u, t: a.u, sub: a.eq + ' · ' + ({ online: 'livre', ocupado: 'em atendimento', indisponivel: 'indisponível' })[a.st], q: cont(x => x.analista === a.u) }));
+  if (k === 'ana')  return ANALISTAS.filter(a => !E.F.st.length || E.F.st.includes(a.st))
+    .map(a => ({ v: a.u, t: a.u, sub: a.eq + ' · ' + ST_ANA.find(s => s.k === a.st).n.toLowerCase(), dot: ST_ANA.find(s => s.k === a.st).c, q: cont(x => x.analista === a.u) }));
   if (k === 'ass')  return PROBLEMAS.map(p => ({ v: p.id, t: p.tit, sub: p.tela + ' · ' + p.area, q: cont(a => a.prob === p.id) }));
   if (k === 'cli')  return CLIENTES.slice().sort().map(c => ({ v: c, t: c, q: cont(a => a.cliente === c) }));
   if (k === 'comp') return COMPORTAMENTOS.map(([n, f]) => ({ v: n, t: n, q: cont(f) }));
@@ -409,9 +342,10 @@ function rotuloValor(k, v) {
   if (k === 'ass') return v.startsWith('q:') ? 'contém “' + v.slice(2) + '”' : PROB[v].tit;
   if (k === 'mk') return MK[v].n;
   if (k === 'grp') return 'Todos de ' + GRUPOS.find(g => g.k === v).n;
+  if (k === 'st') return ST_ANA.find(s => s.k === v).n;
   return v;
 }
-const qtdFiltros = () => CAMPOS.reduce((s, c) => s + E.F[c.k].length, 0) + E.F.mk.length + E.F.grp.length + (perAtivo() ? 1 : 0);
+const qtdFiltros = () => CAMPOS.reduce((s, c) => s + E.F[c.k].length, 0) + E.F.st.length + E.F.mk.length + E.F.grp.length + (perAtivo() ? 1 : 0);
 
 /* ================================= render ================================= */
 /* A tela é montada uma vez; depois cada parte se atualiza no lugar. Recriar
@@ -476,8 +410,9 @@ function renderFiltros() {
     const f = RAIZ.querySelector(`.fcampo[data-campo="${c.k}"]`);
     const vals = E.F[c.k];
     const v = f.querySelector('.val');
-    v.textContent = vals.length === 0 ? c.ph : vals.length === 1 ? rotuloValor(c.k, vals[0]) : rotuloValor(c.k, vals[0]) + ' e mais ' + (vals.length - 1);
-    v.classList.toggle('vazio', !vals.length);
+    const stTxt = c.k === 'ana' && !vals.length && E.F.st.length ? 'Analistas: ' + E.F.st.map(x => rotuloValor('st', x).toLowerCase()).join(', ') : '';
+    v.textContent = stTxt || (vals.length === 0 ? c.ph : vals.length === 1 ? rotuloValor(c.k, vals[0]) : rotuloValor(c.k, vals[0]) + ' e mais ' + (vals.length - 1));
+    v.classList.toggle('vazio', !vals.length && !stTxt);
     const n = f.querySelector('.n'); n.hidden = vals.length < 2; n.textContent = vals.length;
     syncPop(f, c.k);
   });
@@ -520,6 +455,7 @@ function syncPop(f, k) {
   if (k === 'per') { pop.innerHTML = periodoHTML(); return; }
   if (k === 'mk') { pop.querySelector('.cols-mk').innerHTML = marcasPopHTML(); return; }
   const inp = pop.querySelector('[data-busca]'); if (inp && inp.value !== E.busca) inp.value = E.busca;
+  const sp = pop.querySelector('.st-pop'); if (sp) sp.innerHTML = stPopHTML();
   const lista = pop.querySelector('.lista'); const st = lista.scrollTop;
   lista.innerHTML = listaHTML(k); lista.scrollTop = st;
 }
@@ -528,9 +464,14 @@ function popHTML(k) {
   return `<div class="pop" data-pop>
     <div class="busca"><i class="fas fa-search"></i><input type="text" placeholder="${k === 'ass' ? 'Pesquisar assunto (contendo…)' : 'Pesquisar'}" value="${esc(E.busca)}" data-busca="${k}"></div>
     ${k === 'ass' ? '<div class="dica">Digite e tecle Enter para filtrar por “contém”.</div>' : ''}
+    ${k === 'ana' ? `<div class="st-pop">${stPopHTML()}</div>` : ''}
     <div class="lista">${listaHTML(k)}</div>
     <div class="rodape"><button data-limpar-campo="${k}">Limpar</button><button data-fechar-drop>Concluir</button></div>
   </div>`;
+}
+/* status do analista dentro da combo Analista: filtram a lista e os atendimentos */
+function stPopHTML() {
+  return ST_ANA.map(s => `<button class="st-op${E.F.st.includes(s.k) ? ' on' : ''}" data-fst="${s.k}"><i class="dot" style="background:${s.c}"></i>${s.n}<b>${ANALISTAS.filter(x => x.st === s.k).length}</b></button>`).join('');
 }
 function listaHTML(k) {
   const q = sem(E.busca.trim());
@@ -538,7 +479,7 @@ function listaHTML(k) {
   let h = '';
   if (k === 'ass' && q) h += `<div class="op contem" data-op="q:${esc(E.busca.trim())}"><i class="fas fa-search"></i><span class="txt">Contendo “${esc(E.busca.trim())}”</span></div>`;
   h += ops.map(o => `<div class="op${E.F[k].includes(o.v) ? ' marcada' : ''}" data-op="${esc(o.v)}">
-      <span class="ck"><i class="fas fa-check"></i></span>
+      <span class="ck"><i class="fas fa-check"></i></span>${o.dot ? `<i class="dot-v" style="background:${o.dot}"></i>` : ''}
       <span class="txt">${esc(o.t)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span><span class="q">${o.q}</span></div>`).join('');
   return h || '<div class="vazio-lista">Nada encontrado</div>';
 }
@@ -556,7 +497,7 @@ function periodoHTML() {
       <div><label>Até</label><select data-ate>${opt(ate)}</select></div>
     </div>
     <div class="regua"><div class="trilho"></div><div class="sel-faixa" style="left:${x(de)}%;width:${x(ate) - x(de)}%"></div>
-      ${[8, 10, 12, 14, 16].map(h => `<span class="h" style="left:${x(h * 60)}%">${h}h</span>`).join('')}<span class="h" style="left:100%">17h30</span></div>`;
+      ${[8, 10, 12, 14, 16].map(h => `<span class="h" style="left:${x(h * 60)}%">${h}h</span>`).join('')}<span class="h" style="left:100%">${hhmm(EXP_FIM).replace(':', 'h').replace('h00', 'h')}</span></div>`;
 }
 
 /* ------------------------- badges de filtros ativos ------------------------- */
@@ -564,10 +505,11 @@ function renderAtivos() { RAIZ.querySelector('#ativos').innerHTML = ativosHTML(L
 function ativosHTML(L) {
   const chips = [];
   CAMPOS.forEach(c => E.F[c.k].forEach(v => chips.push(`<span class="chip"><span class="k">${c.n}:</span>${esc(rotuloValor(c.k, v))}<button data-rm="${c.k}|${esc(v)}" title="Remover"><i class="fas fa-times"></i></button></span>`)));
+  E.F.st.forEach(v => chips.push(`<span class="chip"><span class="k">Analistas:</span><i class="dot-v" style="background:${ST_ANA.find(s => s.k === v).c}"></i>${esc(rotuloValor('st', v))}<button data-rm="st|${v}" title="Remover"><i class="fas fa-times"></i></button></span>`));
   if (perAtivo()) chips.push(`<span class="chip"><span class="k">Período:</span>${esc(textoPeriodo())}<button data-rm="per|" title="Remover"><i class="fas fa-times"></i></button></span>`);
   E.F.grp.forEach(v => chips.push(`<span class="chip vf"><i class="fas fa-robot" style="color:var(--az)"></i>${esc(rotuloValor('grp', v))}<button data-rm="grp|${v}"><i class="fas fa-times"></i></button></span>`));
   E.F.mk.forEach(v => chips.push(`<span class="chip vf"><span class="ponto ${MK[v].gr}" style="width:7px;height:7px;border-radius:50%;display:inline-block"></span>${esc(MK[v].n)}<button data-rm="mk|${v}"><i class="fas fa-times"></i></button></span>`));
-  const resumo = `<span class="resumo"><i class="far fa-clock"></i>Horário de atendimento hoje: <b>08:00–12:00</b> e <b>13:00–17:30</b></span>`;
+  const resumo = `<span class="resumo"><i class="far fa-clock"></i>Horário de atendimento hoje: <b>08:00–12:00</b> e <b>13:00–${hhmm(EXP_FIM)}</b></span>`;
   if (!chips.length) return `<div class="tk-ativos"><span class="rot">Visão global · todos os módulos</span><span class="esc"></span>${resumo}</div>`;
   return `<div class="tk-ativos"><span class="rot">Filtrando por</span>${chips.join('')}<button class="limpar" data-limpar>Limpar tudo</button><span class="esc"></span>${resumo}</div>`;
 }
@@ -633,8 +575,8 @@ function indicadoresHTML(L) {
 
   <div class="grade" style="margin-top:16px">
     <div class="cartao c8 vol">
-      <div class="cab-c"><h3><span class="ic"><i class="fas fa-chart-area"></i></span>Volume de atendimentos por hora</h3><span class="esp"></span>
-        <div class="legenda"><span><i class="ln" style="background:#7FA21C"></i>Hoje</span><span><i class="ln" style="background:#3E7FD0"></i>Ontem</span><span style="color:#9EA393"><i class="ln tr"></i><span style="color:var(--tx2)">Anteontem</span></span></div></div>
+      <div class="cab-c"><h3><span class="ic"><i class="fas fa-flag-checkered"></i></span>Volume acumulado do dia</h3><span class="nota" style="margin-left:8px">corrida até o fim do expediente</span><span class="esp"></span>
+        <div class="legenda corrida">${legCorridaHTML(L)}</div></div>
       <div id="linha" class="linha-box"></div>
     </div>
     <div class="cartao c4">
@@ -701,17 +643,42 @@ function indicadoresHTML(L) {
 const HORAS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];   // 17h = 17:00 às 17:30
 const ONTEM = [14, 17, 15, 11, 7, 11, 13, 11, 8, 4];
 const ANTEONTEM = [11, 14, 15, 10, 6, 9, 11, 12, 7, 3];
+/* corrida: o total acumulado desde as 08:00; a linha de chegada é o fim do expediente do dia (17:30, ou 17:00 na sexta) */
+const marcosDe = fim => [...HORAS.filter(h => h * 60 < fim).map(h => h * 60), fim];   // 08:00, 09:00 … e o fim do dia
+const MARCOS = marcosDe(EXP_FIM);
+const diaAntes = n => { const d = new Date(DIA_D); d.setDate(d.getDate() - n); return d; };
+const acumula = arr => arr.reduce((o, v) => (o.push(o[o.length - 1] + v), o), [0]);
 function series(L) {
   const f = TODOS.length ? L.length / TODOS.length : 0;
-  const hAgora = Math.floor(agora() / 60);
-  const hoje = HORAS.map(h => h <= hAgora ? L.filter(a => Math.floor(a.ini / 60) === h).length : null);
+  const t = Math.min(agora(), EXP_FIM);
+  const cont = x => L.filter(a => a.ini <= x).length;
+  const hoje = MARCOS.filter(m => m <= t).map(m => ({ t: m, v: cont(m) }));
+  if (!hoje.length || hoje[hoje.length - 1].t < t) hoje.push({ t, v: cont(t) });
+  /* o dia anterior que é sexta termina às 17:00: a hora das 17h fica de fora */
+  const dia = (base, n) => { const fim = fimDoDia(diaAntes(n)), mk = marcosDe(fim);
+    return { fim, d: acumula(base.slice(0, mk.length - 1).map(v => Math.round(v * f))).map((v, i) => ({ t: mk[i], v })) }; };
+  const o = dia(ONTEM, 1), a2 = dia(ANTEONTEM, 2);
   return [
-    { n: 'Hoje', c: '#7FA21C', d: hoje },
-    { n: 'Ontem', c: '#3E7FD0', d: ONTEM.map(v => Math.round(v * f)) },
-    { n: 'Anteontem', c: '#9EA393', d: ANTEONTEM.map(v => Math.round(v * f)), tr: true },
+    { n: 'Hoje', c: '#7FA21C', d: hoje, fim: EXP_FIM },
+    { n: 'Ontem', c: '#3E7FD0', d: o.d, fim: o.fim },
+    { n: 'Anteontem', c: '#9EA393', d: a2.d, fim: a2.fim, tr: true },
   ];
 }
-let LW = 760, LH = 230; const LP = { l: 30, r: 10, t: 18, b: 24 };
+/* valor de uma série num horário qualquer (entre dois marcos, em linha reta) */
+function valorEm(d, t) {
+  if (t > d[d.length - 1].t) return null;
+  for (let i = 1; i < d.length; i++) if (t <= d[i].t) { const a = d[i - 1], b = d[i]; return Math.round(a.v + (b.v - a.v) * (t - a.t) / (b.t - a.t || 1)); }
+  return d[0].v;
+}
+let LW = 760, LH = 230; const LP = { l: 30, r: 20, t: 18, b: 24 };
+/* legenda da corrida: na ordem de chegada (anteontem, ontem, hoje), com o total de cada dia embaixo */
+function legCorridaHTML(L) {
+  const S = series(L);
+  return [S[2], S[1], S[0]].map(s => { const u = s.d[s.d.length - 1]; const hoje = s.n === 'Hoje';
+    return `<span class="lg-it" data-tip="<b>${s.n}</b><br>${hoje ? `${u.v} atendimentos até ${hhmm(u.t)}` : `${u.v} atendimentos no dia, até ${hhmm(s.fim)}`}">
+      <span class="lg-n"${s.tr ? ' style="color:#9EA393"' : ''}><i class="ln${s.tr ? ' tr' : ''}"${s.tr ? '' : ` style="background:${s.c}"`}></i><span style="color:var(--tx2)">${s.n}</span></span>
+      <b class="num">${u.v}${hoje && u.t < EXP_FIM ? '<small> até agora</small>' : ''}</b></span>`; }).join('');
+}
 /* o gráfico é desenhado no tamanho real da caixa (texto sem ampliar); a altura da linha vem do card Ritmo do dia */
 let linhaDados = null, linhaObs = null;
 function desenharLinha(L) {
@@ -726,24 +693,37 @@ function desenharLinha(L) {
   linhaObs = new ResizeObserver(pinta); linhaObs.observe(box);
   LW = 0; pinta();
 }
-function linhaSVG(L) {
-  const S = series(L);
-  const max = Math.max(4, ...S.flatMap(s => s.d.filter(v => v != null)));
-  const topo = Math.ceil(max / 4) * 4;
-  const X = i => LP.l + i * (LW - LP.l - LP.r) / (HORAS.length - 1);
+function escalaLinha(S) {
+  const max = Math.max(4, ...S.flatMap(s => s.d.map(p => p.v)));
+  const passo = Math.max(1, Math.ceil(max / 4 / 5) * 5); const topo = passo * 4;
+  const fimX = Math.max(...S.map(s => s.fim));
+  const X = t => LP.l + (t - EXP_INI) / (fimX - EXP_INI) * (LW - LP.l - LP.r);
   const Y = v => LP.t + (1 - v / topo) * (LH - LP.t - LP.b);
-  const caminho = d => { let p = ''; d.forEach((v, i) => { if (v == null) return; if (!p) { p = `M${X(i)},${Y(v)}`; return; } const x0 = X(i - 1), y0 = Y(d[i - 1]), x1 = X(i), y1 = Y(v), mx = (x0 + x1) / 2; p += ` C${mx},${y0} ${mx},${y1} ${x1},${y1}`; }); return p; };
+  return { topo, X, Y, fimX };
+}
+function linhaSVG(L) {
+  const S = series(L); const { topo, X, Y, fimX } = escalaLinha(S);
+  const caminho = d => d.map((p, i) => { if (!i) return `M${X(p.t)},${Y(p.v)}`; const a = d[i - 1], mx = (X(a.t) + X(p.t)) / 2; return ` C${mx},${Y(a.v)} ${mx},${Y(p.v)} ${X(p.t)},${Y(p.v)}`; }).join('');
   const grade = [0, .25, .5, .75, 1].map(k => `<line class="grade-l" x1="${LP.l}" x2="${LW - LP.r}" y1="${Y(topo * k)}" y2="${Y(topo * k)}"/><text class="eixo" x="${LP.l - 8}" y="${Y(topo * k) + 3.5}" text-anchor="end">${Math.round(topo * k)}</text>`).join('');
-  const eixoX = HORAS.map((h, i) => `<text class="eixo" x="${X(i)}" y="${LH - 8}" text-anchor="middle">${String(h).padStart(2, '0')}h</text>`).join('');
-  const hoje = S[0].d; const ult = hoje.reduce((k, v, i) => v != null ? i : k, 0);
-  const area = caminho(hoje) + ` L${X(ult)},${Y(0)} L${X(0)},${Y(0)} Z`;
-  return `<svg class="linha-svg" viewBox="0 0 ${LW} ${LH}" role="img" aria-label="Volume de atendimentos por hora: hoje, ontem e anteontem">
+  const eixoX = HORAS.map(h => `<text class="eixo" x="${X(h * 60)}" y="${LH - 8}" text-anchor="middle">${String(h).padStart(2, '0')}h</text>`).join('');
+  const hoje = S[0].d; const u = hoje[hoje.length - 1];
+  const area = caminho(hoje) + ` L${X(u.t)},${Y(0)} L${X(hoje[0].t)},${Y(0)} Z`;
+  // linha de chegada quadriculada (os totais de cada dia ficam na legenda)
+  const xc = X(EXP_FIM), q = 3;   // a bandeira fica no fim do expediente de hoje
+  const xadrez = Array.from({ length: 4 }, (_, r) => Array.from({ length: 3 }, (_, c) => (r + c) % 2 ? '' : `<rect x="${xc + c * q}" y="${LP.t - 12 + r * q}" width="${q}" height="${q}" style="fill:var(--tx)"/>`).join('')).join('');
+  const chegada = `<line x1="${xc}" x2="${xc}" y1="${LP.t - 12}" y2="${LH - LP.b}" stroke="#2F3428" stroke-width="1.2" stroke-dasharray="3 3" opacity=".5"/>
+    <rect x="${xc}" y="${LP.t - 12}" width="${3 * q}" height="${4 * q}" style="fill:var(--card, #fff);stroke:var(--tx)" stroke-width=".8"/>${xadrez}
+    ${EXP_FIM % 60 ? `<text class="eixo" x="${xc}" y="${LH - 8}" text-anchor="middle" font-weight="700">${hhmm(EXP_FIM).replace(':', 'h')}</text>` : ''}
+    ${S.slice(1).filter(s => s.fim !== EXP_FIM).map(s => { const p = s.d[s.d.length - 1]; return `<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="3" fill="${s.c}" data-tip="${s.n} era sexta: expediente até ${hhmm(s.fim)}"/>`; }).join('')}`;
+  const ontemJa = valorEm(S[1].d, u.t); const dif = u.v - ontemJa;
+  const rotAgora = u.t >= EXP_FIM ? `${u.v} no dia` : `${u.v} até agora`;
+  return `<svg class="linha-svg" viewBox="0 0 ${LW} ${LH}" role="img" aria-label="Volume acumulado de atendimentos: hoje, ontem e anteontem até o fim do expediente">
     <defs><linearGradient id="gHoje" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9C95C" stop-opacity=".35"/><stop offset="1" stop-color="#A9C95C" stop-opacity="0"/></linearGradient></defs>
-    ${grade}${eixoX}
+    ${grade}${eixoX}${chegada}
     <path d="${area}" fill="url(#gHoje)"/>
-    ${S.slice().reverse().map(s => `<path d="${caminho(s.d)}" fill="none" stroke="${s.c}" stroke-width="${s.n === 'Hoje' ? 2 : 1.6}" stroke-linecap="round" ${s.tr ? 'stroke-dasharray="4 4"' : ''}/>`).join('')}
-    <circle cx="${X(ult)}" cy="${Y(hoje[ult])}" r="4" fill="#7FA21C" stroke="#fff" stroke-width="2"/>
-    <text x="${X(ult) + 9}" y="${Y(hoje[ult]) - 7}" font-size="11" font-weight="700" fill="#2F3428">${hoje[ult]} agora</text>
+    ${S.slice().reverse().map(s => `<path d="${caminho(s.d)}" fill="none" stroke="${s.c}" stroke-width="${s.n === 'Hoje' ? 2.4 : 1.6}" stroke-linecap="round" ${s.tr ? 'stroke-dasharray="4 4"' : ''}/>`).join('')}
+    <circle cx="${X(u.t)}" cy="${Y(u.v)}" r="4.5" fill="#7FA21C" stroke="#fff" stroke-width="2"/>
+    <text x="${X(u.t) - 9}" y="${Y(u.v) - 10}" text-anchor="end" font-size="11" font-weight="700" fill="#2F3428">${rotAgora}<tspan font-weight="600" fill="${dif >= 0 ? '#5E7A12' : '#C0392B'}"> · ${dif >= 0 ? '+' : '−'}${Math.abs(dif)} vs. ontem</tspan></text>
     <g id="cruz" style="display:none"><line class="cruz" y1="${LP.t}" y2="${LH - LP.b}"/>${S.map((s, k) => `<circle r="4.5" fill="${s.c}" stroke="#fff" stroke-width="2" data-k="${k}"/>`).join('')}</g>
     <rect id="alvoLinha" x="${LP.l}" y="0" width="${LW - LP.l - LP.r}" height="${LH - LP.b}" fill="transparent"/>
   </svg>`;
@@ -751,15 +731,17 @@ function linhaSVG(L) {
 function ligarLinha(L) {
   const svgEl = RAIZ.querySelector('.linha-svg'); if (!svgEl) return;
   const S = series(L); const alvo = svgEl.querySelector('#alvoLinha'); const cruz = svgEl.querySelector('#cruz');
-  const max = Math.max(4, ...S.flatMap(s => s.d.filter(v => v != null))); const topo = Math.ceil(max / 4) * 4;
-  const X = i => LP.l + i * (LW - LP.l - LP.r) / (HORAS.length - 1);
-  const Y = v => LP.t + (1 - v / topo) * (LH - LP.t - LP.b);
+  const { X, Y } = escalaLinha(S);
+  const pontos = [...new Set([...MARCOS, S[0].d[S[0].d.length - 1].t])].sort((a, b) => a - b);
   alvo.addEventListener('mousemove', ev => {
     const r = svgEl.getBoundingClientRect(); const x = (ev.clientX - r.left) * LW / r.width;
-    const i = Math.max(0, Math.min(HORAS.length - 1, Math.round((x - LP.l) / ((LW - LP.l - LP.r) / (HORAS.length - 1)))));
-    cruz.style.display = ''; cruz.querySelector('line').setAttribute('x1', X(i)); cruz.querySelector('line').setAttribute('x2', X(i));
-    cruz.querySelectorAll('circle').forEach(c => { const v = S[+c.dataset.k].d[i]; c.style.display = v == null ? 'none' : ''; if (v != null) { c.setAttribute('cx', X(i)); c.setAttribute('cy', Y(v)); } });
-    dica(`<b>${String(HORAS[i]).padStart(2, '0')}h às ${HORAS[i] === 17 ? '17h30' : String(HORAS[i] + 1).padStart(2, '0') + 'h'}</b>` + S.map(s => `<div class="lt"><i style="background:${s.c}"></i>${s.n}: <b>${s.d[i] == null ? '—' : s.d[i]}</b></div>`).join(''), ev);
+    const t = pontos.reduce((m, p) => Math.abs(X(p) - x) < Math.abs(X(m) - x) ? p : m, pontos[0]);
+    cruz.style.display = ''; cruz.querySelector('line').setAttribute('x1', X(t)); cruz.querySelector('line').setAttribute('x2', X(t));
+    const vs = S.map(s => valorEm(s.d, t));
+    cruz.querySelectorAll('circle').forEach(c => { const v = vs[+c.dataset.k]; c.style.display = v == null ? 'none' : ''; if (v != null) { c.setAttribute('cx', X(t)); c.setAttribute('cy', Y(v)); } });
+    const dif = vs[0] != null ? vs[0] - vs[1] : null;
+    dica(`<b>Acumulado até ${hhmm(t)}</b>` + S.map((s, k) => `<div class="lt"><i style="background:${s.c}"></i>${s.n}: <b>${vs[k] == null ? '—' : vs[k]}</b></div>`).join('')
+      + (dif != null ? `<div style="margin-top:4px;opacity:.8">Hoje ${dif === 0 ? 'empatado com ontem' : `${Math.abs(dif)} ${dif > 0 ? 'à frente de' : 'atrás de'} ontem`}</div>` : ''), ev);
   });
   alvo.addEventListener('mouseleave', () => { cruz.style.display = 'none'; esconderDica(); });
 }
@@ -791,7 +773,7 @@ function modulosHTML(L) {
 
 function rosca(itens, centroN, centroT) {
   const tot = soma(itens, x => x.v); const R = 58, C = 2 * Math.PI * R; let ac = 0;
-  const segs = tot ? itens.filter(x => x.v).map(x => { const len = x.v / tot * C; const g = itens.filter(y => y.v).length > 1 ? 3 : 0; const s = `<circle cx="75" cy="75" r="${R}" fill="none" stroke="${x.c}" stroke-width="18" stroke-dasharray="${Math.max(0, len - g)} ${C}" stroke-dashoffset="${-ac}" transform="rotate(-90 75 75)" data-tip="<b>${esc(x.n)}</b>: ${x.v} (${pct(x.v, tot)}%)"/>`; ac += len; return s; }).join('') : '';
+  const segs = tot ? itens.filter(x => x.v).map(x => { const len = x.v / tot * C; const g = itens.filter(y => y.v).length > 1 ? 3 : 0; const s = `<circle cx="75" cy="75" r="${R}" fill="none" stroke="${x.c}" stroke-width="18" stroke-dasharray="${Math.max(0, len - g)} ${C}" stroke-dashoffset="${-ac}" transform="rotate(-90 75 75)" data-tip="<b>${esc(x.n)}</b>: ${x.v} (${pct(x.v, tot)}%)${x.desc ? '<br>' + esc(x.desc) : ''}"/>`; ac += len; return s; }).join('') : '';
   return `<div class="rosca"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="#F0F2EB" stroke-width="18"/>${segs}
     <text class="centro-n" x="75" y="80" text-anchor="middle">${centroN}</text><text class="centro-t" x="75" y="97" text-anchor="middle">${centroT}</text></svg>
     <div class="itens">${itens.map(x => `<div class="it${x.k ? ' clic' + (E.stSel === x.k ? ' escolhido' : '') : ''}"${x.k ? ` data-st="${x.k}"` : ''}${x.tip ? ` data-tip="${esc(x.tip)}"` : ''}><i class="qd" style="background:${x.c}"></i>${esc(x.n)}<span class="n num">${x.v}</span><span class="p">${pct(x.v, tot)}%</span></div>`).join('')}</div></div>`;
@@ -799,7 +781,7 @@ function rosca(itens, centroN, centroT) {
 const ST_ANA = [{ k: 'online', n: 'Livre', c: '#8FBE2F' }, { k: 'ocupado', n: 'Em atendimento', c: '#E0812C' }, { k: 'indisponivel', n: 'Indisponível', c: '#C9CDBE' }];
 function analistasVisiveis() {
   const F = E.F;
-  return ANALISTAS.filter(a => (!F.cart.length || F.cart.includes(a.eq)) && (!F.ana.length || F.ana.includes(a.u)));
+  return ANALISTAS.filter(a => (!F.cart.length || F.cart.includes(a.eq)) && (!F.ana.length || F.ana.includes(a.u)) && (!F.st.length || F.st.includes(a.st)));
 }
 /* minigráfico ao lado do total: os últimos 30 dias; o clique abre o gráfico em barras */
 /* evolução do dia para os totalizadores: de 30 em 30 min, das 08:00 até agora */
@@ -998,7 +980,7 @@ function abrirDia(tipo) {
   });
 }
 /* ---------- horários: mapa da semana e solicitações fora do expediente ---------- */
-/* expediente: 08:00–12:00 e 13:00–17:30, de segunda a sexta. A coluna das 17h é metade expediente. */
+/* expediente: 08:00–12:00 e 13:00–17:30 (sexta até 17:00), de segunda a sexta. A coluna das 17h é metade expediente, e fora na sexta. */
 const DIAS_MH = [['Qui', 17, 4], ['Sex', 18, 5], ['Sáb', 19, 6], ['Dom', 20, 0], ['Seg', 21, 1], ['Ter', 22, 2], ['Qua', 23, 3]];
 /* chamados por hora num dia útil típico (fora do expediente; o expediente vem das séries reais) */
 const CURVA_FORA = [0.1, 0, 0, 0, 0, 0.3, 0.9, 3.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3.4, 2.1, 1.4, 0.8, 0.4, 0.2];
@@ -1008,7 +990,7 @@ const ehFimDeSemana = d => d[2] === 6 || d[2] === 0;
 function foraFrac(d, h) {
   if (ehFimDeSemana(d)) return 1;
   if (h < 8 || h === 12 || h >= 18) return 1;
-  return h === 17 ? 0.5 : 0;
+  return h === 17 ? (d[2] === 5 ? 1 : 0.5) : 0;
 }
 function mapaHoras(L) {
   const f = TODOS.length ? L.length / TODOS.length : 0;
@@ -1052,7 +1034,7 @@ function mapaHorasHTML(L) {
       return `<span class="mh-c n${nivelMH(v, max)}${ff ? ' fora' : ' dentro'}${ff && ff < 1 ? ' meio' : ''}" data-tip="<b>${d[0]} ${d[1]}/12 · ${String(h).padStart(2, '0')}h–${String(h + 1).padStart(2, '0')}h</b><br>${v} acionamento${v === 1 ? '' : 's'} · ${quando}"></span>`;
     }).join('')}</div>`).join('');
   const leg = `<div class="mh-leg"><span class="t">Acionamentos por hora</span>${[0, 1, 2, 3, 4].map(n => `<span class="mh-lg"><i style="background:var(--mh${n})"></i>${n === 0 ? '0' : `${(n - 1) * passo + 1}${n === 4 ? '+' : '–' + n * passo}`}</span>`).join('')}
-    <span class="esp"></span><span class="mh-lg"><i class="exp"></i>Expediente: 08:00–12:00 e 13:00–17:30, seg. a sex.</span></div>`;
+    <span class="esp"></span><span class="mh-lg"><i class="exp"></i>Expediente: 08:00–12:00 e 13:00–17:30, seg. a qui. · sexta até 17:00</span></div>`;
   // destaques
   let pico = { v: -1 }, picoFora = { v: -1 }; const porHoraFora = Array(24).fill(0); const porHoraDentro = Array(24).fill(0);
   M.forEach(({ d, linha }) => linha.forEach((v, h) => {
@@ -1085,34 +1067,28 @@ function foraHTML(L) {
   const fx = [
     { n: 'Antes das 08:00', v: faixa(h => h < 8), ic: 'fa-cloud-sun', tip: 'De 00:00 às 08:00, em dias úteis' },
     { n: 'Almoço, 12:00–13:00', v: faixa(h => h === 12), ic: 'fa-utensils', tip: 'Intervalo do almoço do suporte' },
-    { n: 'Depois das 17:30', v: faixa(h => h >= 17), ic: 'fa-moon', tip: 'De 17:30 à meia-noite, em dias úteis' },
+    { n: 'Depois das 17:30', v: faixa(h => h >= 17), ic: 'fa-moon', tip: 'De 17:30 à meia-noite em dias úteis (na sexta, a partir das 17:00)' },
     { n: 'Fim de semana', v: Math.round(semana.filter(ehFimDeSemanaL).reduce((t, x) => t + somaFora(x, () => true), 0)), ic: 'fa-calendar-week', tip: 'Sábado e domingo inteiros' },
   ];
   const tot = soma(fx, x => x.v); const mx = Math.max(1, ...fx.map(x => x.v));
-  const topo = fx.reduce((m, x) => x.v > m.v ? x : m, fx[0]);
-  const DICA = {
-    'Antes das 08:00': `Abrir o chat às <b>07:30</b> atenderia boa parte deles sem fila no início do dia.`,
-    'Almoço, 12:00–13:00': `Escalonar o almoço da equipe manteria o chat aberto entre <b>12:00 e 13:00</b>.`,
-    'Depois das 17:30': `Um plantão até as <b>18:30</b> atenderia boa parte deles no mesmo dia.`,
-    'Fim de semana': `Um plantão no <b>sábado de manhã</b> atenderia boa parte deles.`,
-  };
   const delta = nHoje - media;
   return `<div class="fora-topo"><span class="fora-n num">${nHoje}</span><div class="fora-t"><b>hoje até ${hhmm(agora())}</b><span>${delta === 0 ? 'igual à' : `<span class="delta ${delta > 0 ? 'sobe' : 'desce'}"><i class="fas fa-arrow-${delta > 0 ? 'up' : 'down'}"></i>${Math.abs(delta)}</span> vs.`} média de ${media} até esta hora</span></div></div>
     <div class="divisor"></div>
     <div class="fora-cab"><span>Últimos 7 dias, por faixa</span><b class="num">${tot}</b></div>
     <div class="fora-fx">${fx.map(x => `<div class="fx" data-tip="<b>${esc(x.n)}</b><br>${x.v} pedidos · ${pct(x.v, tot)}% dos fora do horário<br>${esc(x.tip)}">
-      <i class="fas ${x.ic}"></i><span class="nm">${x.n}</span><span class="tr"><i style="width:${x.v * 100 / mx}%"></i></span><b class="num">${x.v}</b></div>`).join('')}</div>
-    <div class="fora-dica"><i class="fas fa-lightbulb"></i><span>A faixa com mais pedidos é <b>${topo.n.toLowerCase()}</b> (${pct(topo.v, tot)}%). ${DICA[topo.n]}</span></div>`;
+      <i class="fas ${x.ic}"></i><span class="nm">${x.n}</span><span class="tr"><i style="width:${x.v * 100 / mx}%"></i></span><b class="num">${x.v}</b></div>`).join('')}</div>`;
 }
 const ehFimDeSemanaL = x => ehFimDeSemana(x.d);
+/* o que cada natureza quer dizer: aparece na fatia da rosca e na legenda */
+const NATUREZA = [
+  { n: 'Investigar', c: '#3E7FD0', d: 'O sistema não está funcionando como deveria: erro, valor divergente ou envio rejeitado. O analista precisa analisar a base do cliente ou levar para o desenvolvimento.', ex: 'evento do eSocial rejeitado, balancete que não fecha.' },
+  { n: 'Orientar', c: '#7FA21C', d: 'O sistema está funcionando, mas o cliente não sabe como fazer. O analista explica o caminho ou o passo a passo, sem mexer em nada.', ex: 'como reemitir a ficha financeira, onde anexar a nota fiscal.' },
+  { n: 'Serviço', c: '#8A63C9', d: 'O cliente pede que a Centi faça uma tarefa por ele, como reprocessar um cálculo, ajustar dados na base ou importar um arquivo.', ex: 'reprocessar o lançamento do IPTU.' },
+];
 function naturezaHTML(L) {
   const c = k => L.filter(a => PROB[a.prob].classe === k).length;
-  const canais = ['ViCenti', 'Telefone', 'E-mail', 'WhatsApp'].map(k => [k, L.filter(a => a.canal === k).length]);
-  return rosca([
-    { n: 'Investigar', v: c('Investigar'), c: '#3E7FD0', tip: '<b>Investigar</b><br>Algo não bate: é preciso olhar a base do cliente ou o código.' },
-    { n: 'Orientar', v: c('Orientar'), c: '#7FA21C', tip: '<b>Orientar</b><br>O cliente quer saber como fazer ou onde fica.' },
-    { n: 'Serviço', v: c('Serviço'), c: '#8A63C9', tip: '<b>Serviço</b><br>Pedido para a Centi executar algo pelo cliente.' }], L.length, 'NO DIA')
-    + `<div class="divisor"></div><div class="mini-linhas">${canais.map(([k, v]) => `<div class="ml"><span>Entrada por ${k}</span><b class="num">${v} <span style="color:var(--tx3);font-weight:400">· ${pct(v, L.length)}%</span></b></div>`).join('')}</div>`;
+  return rosca(NATUREZA.map(x => ({ n: x.n, v: c(x.n), c: x.c, desc: `${esc(x.d)}<br><i>Ex.: ${esc(x.ex)}</i>`,
+    tip: `<b>${x.n}</b><br>${esc(x.d)}<br><i>Ex.: ${esc(x.ex)}</i>` })), L.length, 'NO DIA');
 }
 
 function porAnalista(L) {
@@ -1230,6 +1206,8 @@ const ETAPAS = {
     info: 'Atendimentos que o ViCenti já triou e escalou e que esperam um analista assumir. Ficam por ordem de chegada, e o tempo muda de cor quando a espera passa de 7 e de 15 minutos. Use Alocar para entregar o caso a um analista, de preferência da carteira do cliente.' },
   inativos: { t: 'Inativos', ic: 'fa-pause-circle', vz: 'Nenhum atendimento parado.',
     info: 'Atendimentos que já têm analista, mas estão sem nenhuma mensagem há mais de 40 minutos. Pode ser o cliente que deixou de responder ou o analista que não voltou à conversa. Vale conferir e, se for o caso, ATUAR para destravar.' },
+  intervencao: { t: 'Intervenção imediata', ic: 'fa-bolt', vz: 'Nenhum caso crítico agora. O ViCenti traz para cá o que pede um especialista já.',
+    info: 'Casos que o ViCenti diagnosticou como muito críticos ao ler a conversa: marcações graves Técnicas ou de Condução, somadas entre si ou a um cliente irritado. Quem coloca os cards aqui é só o ViCenti. Daqui o caso vai apenas para Atuação especialista: arraste o card ou use ATUAR no detalhamento.' },
   andamento: { t: 'Em andamento', ic: 'fa-comments', vz: 'Nenhum atendimento em andamento.',
     info: 'Conversas ativas entre analista e cliente. A ordem segue a urgência calculada pelo VicentiFULL, que soma as marcações graves, o ânimo do cliente e o tempo. Os primeiros cards são os que mais pedem um especialista; ATUAR coloca você junto com o analista.' },
   especialista: { t: 'Atuação especialista', ic: 'fa-hands-helping', vz: 'Clique em <b>ATUAR</b> num atendimento para entrar junto com o analista.',
@@ -1284,18 +1262,20 @@ function cardPorStatus(a, t) {
   if (a.status === 'resolvido') return cardComp(a, 'resolvido', t);
   return cardHTML(a, a.especialista ? 'esp' : 'andamento', t);
 }
-const etapaDe = a => a.status === 'fila' ? 'fila' : a.status === 'inativo' ? 'inativos' : a.status === 'resolvido' ? 'resolvidos' : a.especialista ? 'especialista' : 'andamento';
+const etapaDe = a => a.status === 'fila' ? 'fila' : a.status === 'inativo' ? 'inativos' : a.status === 'resolvido' ? 'resolvidos' : a.especialista ? 'especialista' : diagCritico(a) ? 'intervencao' : 'andamento';
 const ordemUrg = (a, b) => urg(b) - urg(a) || a.ini - b.ini;
 
 /* ---------- Especialista (antiga Geral): tudo, sem divisão por carteira ---------- */
 function kanbanHTML(L) {
   const t = agora();
   // sem a fila: os parados entram em Em andamento, depois dos que estão em curso
-  const andam = L.filter(a => a.status === 'andamento' && !a.especialista).sort(ordemUrg)
+  const crit = L.filter(a => diagCritico(a)).sort(ordemUrg);
+  const andam = L.filter(a => a.status === 'andamento' && !a.especialista && !diagCritico(a)).sort(ordemUrg)
     .concat(L.filter(a => a.status === 'inativo').sort((a, b) => a.ult - b.ult));
   const esp = L.filter(a => a.status === 'andamento' && a.especialista).sort((a, b) => (b.especialista === EU) - (a.especialista === EU) || urg(b) - urg(a));
   const res = L.filter(a => a.status === 'resolvido').sort((a, b) => b.fim - a.fim);
-  return `<div class="kanban k3">
+  return `<div class="kanban k4">
+    <div class="col">${caixaHTML('intervencao', crit, a => cardHTML(a, 'andamento', t, { motivo: diagCritico(a) }))}</div>
     <div class="col">${caixaHTML('andamento', andam, a => cardHTML(a, a.status === 'inativo' ? 'inativo' : 'andamento', t))}</div>
     <div class="col">${caixaHTML('especialista', esp, a => cardHTML(a, 'esp', t))}</div>
     <div class="col">${caixaHTML('resolvidos', res, a => cardComp(a, 'resolvido', t), 'Atuação encerrada')}</div>
@@ -1369,46 +1349,11 @@ function recorrenciaHTML(L) {
   </div>`;
 }
 
-/* ---------- seletor de colunas (Carteira e Analista): combo com busca + nomes marcados ---------- */
-function vOpcoes(tipo, L) {
-  if (tipo === 'cart') return CARTEIRAS.map(c => ({ v: c, t: c, sub: ANALISTAS.filter(x => x.eq === c).map(x => nomeDe(x.u)).join(', '), q: L.filter(a => a.carteira === c && !encerrado(a)).length }));
-  return ANALISTAS.map(x => ({ v: x.u, t: x.u, sub: x.eq + ' · ' + ST_ANA.find(s => s.k === x.st).n.toLowerCase(), dot: COR_ST[x.st],
-    q: L.filter(a => a.analista === x.u && (a.status === 'andamento' || a.status === 'inativo')).length })).sort((a, b) => b.q - a.q || a.t.localeCompare(b.t));
-}
-function vListaHTML(tipo) {
-  const k = tipo === 'cart' ? 'selCart' : 'selAna';
-  const q = sem(E.vbusca.trim());
-  const ops = vOpcoes(tipo, LA).filter(o => !q || sem(o.t + ' ' + o.sub).includes(q));
-  return ops.map(o => `<div class="op${E[k].includes(o.v) ? ' marcada' : ''}" data-vop="${tipo}|${esc(o.v)}">
-      <span class="ck"><i class="fas fa-check"></i></span>${o.dot ? `<i class="dot-v" style="background:${o.dot}"></i>` : ''}
-      <span class="txt">${esc(o.t)}<small>${esc(o.sub)}</small></span><span class="q" data-tip="em aberto">${o.q}</span></div>`).join('') || '<div class="vazio-lista">Nada encontrado</div>';
-}
-function seletorHTML(tipo) {
-  const k = tipo === 'cart' ? 'selCart' : 'selAna';
-  const sel = E[k], nome = tipo === 'cart' ? 'carteiras' : 'analistas';
-  const aberto = E.vdrop === tipo;
-  const status = tipo === 'ana' ? `<div class="st-v">${ST_ANA.map(s => {
-      const n = ANALISTAS.filter(x => x.st === s.k).length;
-      return `<button class="chip-v${E.selSt.includes(s.k) ? ' on' : ''}" data-vst="${s.k}"><i class="dot" style="background:${COR_ST[s.k]}"></i>${s.n}<b>${n}</b></button>`; }).join('')}</div>` : '';
-  return `<div class="sel-vista">
-    <span class="rot"><i class="fas ${tipo === 'cart' ? 'fa-layer-group' : 'fa-headset'}"></i>${tipo === 'cart' ? 'Carteiras' : 'Analistas'}</span>
-    <div class="combo-v">
-      <button class="sel${aberto ? ' on' : ''}" data-vdrop="${tipo}"><i class="fas fa-search" style="color:var(--tx3)"></i><span class="val${sel.length ? '' : ' vazio'}">${sel.length ? sel.length + ' ' + (sel.length === 1 ? nome.slice(0, -1) : nome) + ' marcad' + (tipo === 'cart' ? 'a' : 'o') + (sel.length === 1 ? '' : 's') : 'Buscar ' + nome}</span><i class="fas fa-chevron-down"></i></button>
-      ${aberto ? `<div class="pop" data-pop><div class="busca"><i class="fas fa-search"></i><input type="text" placeholder="Pesquisar ${nome}" value="${esc(E.vbusca)}" data-vbusca="${tipo}"></div>
-        <div class="lista">${vListaHTML(tipo)}</div>
-        <div class="rodape"><button data-vlimpar="${tipo}">Limpar</button><button data-vfechar>Concluir</button></div></div>` : ''}
-    </div>
-    ${status}
-    <div class="marcados-v">${sel.map(v => `<span class="chip-v on fixo">${tipo === 'ana' ? `<i class="dot" style="background:${COR_ST[ANA[v].st]}"></i>` : ''}${esc(v)}<button data-vrm="${tipo}|${esc(v)}" title="Remover"><i class="fas fa-times"></i></button></span>`).join('')}
-      ${sel.length || (tipo === 'ana' && E.selSt.length) ? `<button class="limpar-v" data-vlimpar="${tipo}">Limpar</button>` : ''}</div>
-  </div>`;
-}
-
 /* ---------- Carteiras: Fila, Em andamento e Inativos, divididos por equipe, e os analistas à direita ---------- */
 const ETAPAS_CART = [['fila', 'Fila de espera', 'alocar'], ['andamento', 'Em andamento', 'transferir'], ['inativos', 'Inativos', 'transferir']];
 function carteiraHTML(L) {
   const t = agora();
-  const cs = E.selCart.length ? CARTEIRAS.filter(c => E.selCart.includes(c)) : CARTEIRAS;
+  const cs = E.F.cart.length ? CARTEIRAS.filter(c => E.F.cart.includes(c)) : CARTEIRAS;
   const col = ([k, tit, acao]) => {
     const it = L.filter(a => cs.includes(a.carteira) && (k === 'andamento' ? a.status === 'andamento' : etapaDe(a) === k))
       .sort(k === 'fila' ? (a, b) => a.ini - b.ini : k === 'inativos' ? (a, b) => a.ult - b.ult : ordemUrg);
@@ -1419,7 +1364,7 @@ function carteiraHTML(L) {
     }).join('') : `<div class="vazio">${ETAPAS[k].vz}</div>`;
     return `<div class="col">${caixaBase({ k, ic: ETAPAS[k].ic, t: tit, tTxt: tit, n: it.length, info: ETAPAS[k].info, corpo })}</div>`;
   };
-  return seletorHTML('cart') + `<div class="cart-lay"><div class="kanban cart3 junto">${ETAPAS_CART.map(col).join('')}</div>${painelAnaHTML(cs)}</div>`;
+  return `<div class="cart-lay"><div class="kanban cart3 junto">${ETAPAS_CART.map(col).join('')}</div>${painelAnaHTML(cs)}</div>`;
 }
 /* rosca dos analistas: uma fatia por status, com um respiro entre elas */
 function roscaAna(st, tot) {
@@ -1461,9 +1406,10 @@ const COR_ST = { online: '#8FBE2F', ocupado: '#E0812C', indisponivel: '#C9CDBE' 
 function analistaHTML(L) {
   const t = agora();
   const emCurso = u => L.filter(a => a.analista === u && (a.status === 'andamento' || a.status === 'inativo'));
-  const porSt = x => !E.selSt.length || E.selSt.includes(x.st);
-  const cols = (E.selAna.length ? ANALISTAS.filter(x => E.selAna.includes(x.u) && porSt(x))
-    : E.selSt.length ? ANALISTAS.filter(porSt) : ANALISTAS.filter(x => emCurso(x.u).length))
+  /* as colunas seguem o filtro geral: analistas marcados, ou os do status marcado, ou quem tem algo em curso */
+  const F = E.F; const porSt = x => !F.st.length || F.st.includes(x.st);
+  const cols = (F.ana.length ? ANALISTAS.filter(x => F.ana.includes(x.u) && porSt(x))
+    : F.st.length ? ANALISTAS.filter(x => porSt(x) && (!F.cart.length || F.cart.includes(x.eq))) : ANALISTAS.filter(x => emCurso(x.u).length))
     .sort((a, b) => emCurso(b.u).length - emCurso(a.u).length || a.u.localeCompare(b.u));
   const corpoCols = cols.length ? cols.map(x => {
     const it = emCurso(x.u).sort((a, b) => (a.status === 'inativo') - (b.status === 'inativo') || ordemUrg(a, b));
@@ -1478,7 +1424,7 @@ function analistaHTML(L) {
     return `<div class="col">${caixaBase({ k: 'ana-' + x.u, cls: 'ana', ic: 'fa-headset', t: `${x.u}<span class="st-ana" style="--c:${COR_ST[x.st]}" data-tip="${stN} há ${dur(agora() - x.desde)}"></span>`, tTxt: x.u, ...nDe(fim, it.length + fim),
       seg: legHTML(`${x.eq} · ${stN.toLowerCase()}`), corpo: gAnd + gRes })}</div>`;
   }).join('') : '';
-  return seletorHTML('ana') + (cols.length ? `<div class="kanban var junto">${corpoCols}</div>` : `<div class="kanban var junto"><div class="vazio-k">Nenhum analista com estes critérios.</div></div>`);
+  return (cols.length ? `<div class="kanban var junto">${corpoCols}</div>` : `<div class="kanban var junto"><div class="vazio-k">Nenhum analista com estes critérios.</div></div>`);
 }
 
 function sinaisHTML(a, max) {
@@ -1542,6 +1488,7 @@ function cardHTML(a, tipo, t, o = {}) {
   return `<div class="card nv-${a.status}${E.chegou === a.id ? ' chegou' : ''}${dupla ? ' com-esp' : ''}" data-card="${a.id}" title="${esc(P.tit)}">
     ${dupla ? '<div class="topo-esp">' + dupla : ''}
     <div class="c1"><b class="h num">${hhmm(a.ini)}</b><span class="bul">•</span><span class="quem"><b>${esc(nome2)}</b><span class="sep">·</span>${a.cliente}</span></div>${dupla ? '</div>' : ''}
+    ${o.motivo ? `<div class="diag-vc" data-tip="Diagnóstico do ViCenti ao ler a conversa"><i class="fas fa-bolt"></i><span>${esc(o.motivo)}</span></div>` : ''}
     <div class="c2"><span class="ic" data-tip="Tela do atendimento">${IC_C2.tela}</span><span class="tela">${a.tela}</span><span class="sep">·</span><span class="ic" data-tip="Protocolo">${IC_C2.prot}</span><span class="prot num">${a.prot}</span><button class="copiar" data-copiar="${a.prot}" data-tip="Copiar o protocolo"><i class="far fa-copy"></i></button><span class="bul">•</span><span class="an" data-tip="${a.analista ? 'Analista' : 'Nenhum analista entrou na conversa'}"><span class="ic">${IC_C2.an}</span>${a.analista ? nomeDe(a.analista) : 'só ViCenti'}</span></div>
     ${sinais ? `<div class="c3">${sinais}</div>` : ''}
     ${colunas}
@@ -1988,13 +1935,13 @@ function ligarDivisores(m) {
 /* ================================ ações ================================ */
 function atuar(id) {
   const a = TODOS.find(x => x.id === id); if (!a) return;
-  a.especialista = EU; a.status = 'andamento'; a.ult = agora();
+  a.especialista = EU; a.status = 'andamento'; a.ult = agora(); a.intervido = true;
   E.chegou = id; render(); E.chegou = null;
   aviso(`Você está atuando com <b>${a.analista}</b> · ${a.cliente}`);
 }
 function sair(id) {
   const a = TODOS.find(x => x.id === id); if (!a) return;
-  a.especialista = null; render(); aviso('Atuação encerrada: o atendimento voltou para Em andamento.');
+  a.especialista = null; a.intervido = true; render(); aviso('Atuação encerrada: o atendimento voltou para Em andamento.');
 }
 function chat(id) { const a = TODOS.find(x => x.id === id); aviso(`Abrindo a conversa interna com <b>${a.analista}</b>…`, 'fa-comment-dots'); }
 function transferir(id, u) {
@@ -2012,12 +1959,13 @@ function alocar(id, u) {
 }
 
 /* ---------- arrastar e soltar os cards entre as etapas (aba Especialista) ---------- */
-const ETAPA_CX = ['fila', 'inativos', 'andamento', 'especialista', 'resolvidos'];
+const ETAPA_CX = ['fila', 'inativos', 'intervencao', 'andamento', 'especialista', 'resolvidos'];
 const etapaCaixa = cx => ETAPA_CX.find(k => cx.classList.contains(k));
 /* o que pode ir para onde: nada volta para a fila; sem analista, só Em andamento ou Atuação (aloca antes) */
 function podeSoltar(a, k) {
   const de = etapaDe(a);
-  if (k === de || k === 'fila') return false;
+  if (k === de || k === 'fila' || k === 'intervencao') return false;   // só o ViCenti coloca na Intervenção imediata
+  if (de === 'intervencao') return k === 'especialista';                 // de lá, só para a atuação do especialista
   if (E.aba === 'geral' && de === 'inativos' && k === 'andamento') return false;   // os parados já estão em Em andamento
   if (!a.analista) return k === 'andamento' || k === 'especialista';
   return true;
@@ -2032,7 +1980,7 @@ function moverPara(a, k) {
   if (!a.analista) alocarSilencioso(a, analistaLivre(a));
   a.alocado = true;
   if (k === 'especialista') { a.status = 'andamento'; a.fim = null; return atuar(a.id); }
-  if (k === 'andamento') { const tinha = a.especialista; a.status = 'andamento'; a.especialista = null; a.fim = null; a.ult = t;
+  if (k === 'andamento') { const tinha = a.especialista; if (tinha) a.intervido = true; a.status = 'andamento'; a.especialista = null; a.fim = null; a.ult = t;
     E.chegou = a.id; render(); E.chegou = null;
     return aviso(tinha ? 'Atuação encerrada: o atendimento voltou para Em andamento.' : `Atendimento em andamento com <b>${a.analista}</b>`); }
   if (k === 'inativos') { a.status = 'inativo'; a.especialista = null; a.ult = t; render(); return aviso(`Atendimento de <b>${a.cliente}</b> marcado como parado.`, 'fa-pause'); }
@@ -2091,7 +2039,7 @@ RAIZ.addEventListener('click', ev => {
   const t = ev.target;
   const q = s => t.closest(s);
   let el;
-  if ((el = q('[data-aba]'))) { if (E.aba !== el.dataset.aba) { E.aba = el.dataset.aba; E.drop = null; E.menuAloc = null; E.vdrop = null; E.vbusca = ''; render(); } return; }
+  if ((el = q('[data-aba]'))) { if (E.aba !== el.dataset.aba) { E.aba = el.dataset.aba; E.drop = null; E.menuAloc = null; render(); } return; }
   if (q('#btFiltro')) { E.aberto = !E.aberto; E.drop = null; renderCab(); renderFiltros(); return; }
   if (q('#btAtualizar')) { const b = q('#btAtualizar'); b.classList.add('girando'); setTimeout(() => { b.classList.remove('girando'); render(); aviso('Painel atualizado'); }, 700); return; }
   if (q('[data-trinta]')) { abrirTrinta(); return; }
@@ -2122,15 +2070,6 @@ RAIZ.addEventListener('click', ev => {
     el.textContent = abre ? 'Mostrar menos' : `Ver mais ${el.dataset.n}`;
     return;
   }
-  if ((el = q('[data-vop]')) || (el = q('[data-vrm]'))) {
-    const [tp, v] = (el.dataset.vop || el.dataset.vrm).split('|'); const k = tp === 'cart' ? 'selCart' : 'selAna';
-    const i = E[k].indexOf(v); if (i >= 0) E[k].splice(i, 1); else E[k].push(v);
-    renderVista(); return;
-  }
-  if ((el = q('[data-vlimpar]'))) { if (el.dataset.vlimpar === 'cart') E.selCart = []; else { E.selAna = []; E.selSt = []; } renderVista(); return; }
-  if ((el = q('[data-vst]'))) { const v = el.dataset.vst; const i = E.selSt.indexOf(v); if (i >= 0) E.selSt.splice(i, 1); else E.selSt.push(v); renderCorpo(); return; }
-  if (q('[data-vfechar]')) { E.vdrop = null; E.vbusca = ''; renderCorpo(); return; }
-  if ((el = q('[data-vdrop]'))) { E.vdrop = E.vdrop === el.dataset.vdrop ? null : el.dataset.vdrop; E.vbusca = ''; E.drop = null; renderFiltros(); renderVista(true); return; }
   if ((el = q('[data-mh]'))) {
     E.mh = el.dataset.mh;
     const m = RAIZ.querySelector('#mapaH'); m.classList.toggle('so-fora', E.mh === 'fora');
@@ -2139,8 +2078,9 @@ RAIZ.addEventListener('click', ev => {
 
   // dentro de um popover: tratar e não fechar
   if ((el = q('.op[data-op]'))) { alternar(E.drop, el.dataset.op); if (el.dataset.op.startsWith('q:')) E.busca = ''; render(); return; }
-  if ((el = q('[data-limpar-campo]'))) { const k = el.dataset.limparCampo; if (k === 'mk') E.F.grp = []; E.F[k] = []; E.busca = ''; render(); return; }
+  if ((el = q('[data-limpar-campo]'))) { const k = el.dataset.limparCampo; if (k === 'mk') E.F.grp = []; if (k === 'ana') E.F.st = []; E.F[k] = []; E.busca = ''; render(); return; }
   if ((el = q('[data-mk]'))) { alternar('mk', el.dataset.mk); render(); return; }
+  if ((el = q('[data-fst]'))) { alternar('st', el.dataset.fst); render(); return; }
   if ((el = q('[data-grp]'))) { alternar('grp', el.dataset.grp); render(); return; }
   if (q('[data-fechar-drop]')) { E.drop = null; E.busca = ''; renderFiltros(); return; }
   if ((el = q('[data-per]'))) { const k = el.dataset.per; E.F.per = { p: k, de: k === 'tarde' ? 720 : EXP_INI, ate: k === 'manha' ? 720 : EXP_FIM }; render(); return; }
@@ -2164,15 +2104,7 @@ RAIZ.addEventListener('click', ev => {
   fecharFlutuantes();
 });
 document.addEventListener('click', ev => { if (!RAIZ.contains(ev.target)) fecharFlutuantes(); });
-/* redesenha a aba mantendo o combo aberto no lugar (a lista rola e a busca fica com o foco) */
-function renderVista(focar) {
-  const lista = RAIZ.querySelector('.combo-v .lista'); const st = lista ? lista.scrollTop : 0;
-  renderCorpo();
-  const nl = RAIZ.querySelector('.combo-v .lista'); if (nl) nl.scrollTop = st;
-  const i = RAIZ.querySelector('[data-vbusca]'); if (i && focar) i.focus({ preventScroll: true });
-}
 function fecharFlutuantes() {
-  if (E.vdrop) { E.vdrop = null; E.vbusca = ''; renderCorpo(); }
   if (E.drop) { E.drop = null; renderFiltros(); }
   if (E.menuAloc) { E.menuAloc = null; renderCorpo(); }
 }
@@ -2181,14 +2113,11 @@ function alternar(k, v) { const arr = E.F[k]; const i = arr.indexOf(v); if (i >=
 RAIZ.addEventListener('input', ev => {
   const i = ev.target.closest('[data-busca]');
   if (i) { E.busca = i.value; RAIZ.querySelector('.pop .lista').innerHTML = listaHTML(i.dataset.busca); }
-  const v = ev.target.closest('[data-vbusca]');
-  if (v) { E.vbusca = v.value; RAIZ.querySelector('.combo-v .lista').innerHTML = vListaHTML(v.dataset.vbusca); }
 });
 RAIZ.addEventListener('keydown', ev => {
   const i = ev.target.closest('[data-busca]');
   if (i && ev.key === 'Enter' && i.dataset.busca === 'ass' && i.value.trim()) { alternar('ass', 'q:' + i.value.trim()); E.busca = ''; render(); }
   if (ev.key === 'Escape' && E.drop) { E.drop = null; renderFiltros(); }
-  if (ev.key === 'Escape' && E.vdrop) { E.vdrop = null; E.vbusca = ''; renderCorpo(); }
 });
 RAIZ.addEventListener('change', ev => {
   const t = ev.target;
