@@ -627,12 +627,12 @@ function indicadoresHTML(L) {
       ${rankingVfHTML(L)}
     </div>
 
-    <div class="cartao c8">
-      <div class="cab-c"><h3><span class="ic la"><i class="fas fa-clone"></i></span>Mesmo problema, vários clientes</h3><span class="esp"></span><span class="nota">classificação do VicentiFULL · clique para ver os atendimentos</span></div>
+    <div class="cartao c6">
+      <div class="cab-c"><h3><span class="ic la"><i class="fas fa-clone"></i></span>Recorrência por assunto</h3></div>
       ${ondasHTML(L)}
     </div>
-    <div class="cartao c4">
-      <div class="cab-c"><h3><span class="ic ro"><i class="fas fa-building"></i></span>Clientes com mais chamados</h3></div>
+    <div class="cartao c6">
+      <div class="cab-c"><h3><span class="ic ro"><i class="fas fa-building"></i></span>Recorrência por cliente</h3></div>
       ${clientesHTML(L)}
     </div>
 
@@ -1006,17 +1006,17 @@ function ondasHTML(L) {
       <div class="qtd"><b class="num">${o.clis.length}</b><small>clientes</small></div>
       <div class="tx"><b>${esc(o.p.tit)}</b>
         <div class="meta"><span class="tag-mod">${o.p.mod}</span><span class="tag-tela">${o.p.tela}</span><span>${esc(o.p.area)}</span><span>·</span><span>${o.p.classe}</span><span>·</span><span>${o.as.length} atendimentos${abertos ? ', <b style="color:var(--tx)">' + abertos + ' em aberto</b>' : ''}</span>
-        ${o.clis.length >= 4 ? '<span class="selo la"><i class="fas fa-water"></i>onda do dia</span>' : ''}</div></div>
+</div></div>
       <div class="clis">${o.clis.slice(0, 4).map(c => `<span>${c}</span>`).join('')}${o.clis.length > 4 ? `<span>+${o.clis.length - 4}</span>` : ''}</div>
     </div>`; }).join('')}</div>`;
 }
 function clientesHTML(L) {
   const g = {};
-  L.forEach(a => { const x = g[a.cliente] = g[a.cliente] || { c: a.cliente, n: 0, mods: new Set() }; x.n++; x.mods.add(a.mod); });
+  L.forEach(a => { const x = g[a.cliente] = g[a.cliente] || { c: a.cliente, n: 0, mods: {} }; x.n++; x.mods[a.mod] = (x.mods[a.mod] || 0) + 1; });
   const R = Object.values(g).sort((a, b) => b.n - a.n).slice(0, 8);
   if (!R.length) return vazio('Sem clientes com estes filtros.');
   return `<table class="rank"><tbody>${R.map((r, i) => `<tr data-filtra="cli|${r.c}" style="cursor:pointer"><td style="width:38px"><span class="pos p${i + 1}">${i + 1}</span></td>
-    <td><b style="font-weight:600">${r.c}</b><div style="display:flex;gap:4px;margin-top:3px">${[...r.mods].map(m => `<span class="tag-mod">${m}</span>`).join('')}</div></td>
+    <td><b style="font-weight:600">${r.c}</b><div style="display:flex;gap:4px;margin-top:3px">${Object.entries(r.mods).sort((a, b) => b[1] - a[1]).map(([m, q]) => `<span class="tag-mod" data-tip="${q} atendimento${q > 1 ? 's' : ''} em ${m}">${m}<b class="num">${q}</b></span>`).join('')}</div></td>
     <td class="d"><b class="num" style="font-size:15px">${r.n}</b></td></tr>`).join('')}</tbody></table>`;
 }
 function marcasDiaHTML(L) {
@@ -1080,9 +1080,9 @@ function grupoHTML(id, rot, n, itens, o = {}) {
     <div class="corpo-g"><div class="lista-g">${itens}</div></div>
   </div>`;
 }
-function caixaHTML(k, lista, fn) {
+function caixaHTML(k, lista, fn, tit) {
   const e = ETAPAS[k];
-  return caixaBase({ k, ic: e.ic, t: e.t, n: lista.length, info: e.info, corpo: lista.length ? lista.map(fn).join('') : `<div class="vazio">${e.vz}</div>` });
+  return caixaBase({ k, ic: e.ic, t: tit || e.t, n: lista.length, info: e.info, corpo: lista.length ? lista.map(fn).join('') : `<div class="vazio">${e.vz}</div>` });
 }
 function cardPorStatus(a, t) {
   if (a.status === 'fila') return cardHTML(a, 'fila', t);
@@ -1096,16 +1096,15 @@ const ordemUrg = (a, b) => urg(b) - urg(a) || a.ini - b.ini;
 /* ---------- Especialista (antiga Geral): tudo, sem divisão por carteira ---------- */
 function kanbanHTML(L) {
   const t = agora();
-  const fila = L.filter(a => a.status === 'fila').sort((a, b) => a.ini - b.ini);
-  const inat = L.filter(a => a.status === 'inativo').sort((a, b) => a.ult - b.ult);
-  const andam = L.filter(a => a.status === 'andamento' && !a.especialista).sort(ordemUrg);
+  // sem a fila: os parados entram em Em andamento, depois dos que estão em curso
+  const andam = L.filter(a => a.status === 'andamento' && !a.especialista).sort(ordemUrg)
+    .concat(L.filter(a => a.status === 'inativo').sort((a, b) => a.ult - b.ult));
   const esp = L.filter(a => a.status === 'andamento' && a.especialista).sort((a, b) => (b.especialista === EU) - (a.especialista === EU) || urg(b) - urg(a));
   const res = L.filter(a => a.status === 'resolvido').sort((a, b) => b.fim - a.fim);
-  return `<div class="kanban">
-    <div class="col">${caixaHTML('fila', fila, a => cardHTML(a, 'fila', t))}${caixaHTML('inativos', inat, a => cardComp(a, 'inativo', t))}</div>
-    <div class="col">${caixaHTML('andamento', andam, a => cardHTML(a, 'andamento', t))}</div>
+  return `<div class="kanban k3">
+    <div class="col">${caixaHTML('andamento', andam, a => cardHTML(a, a.status === 'inativo' ? 'inativo' : 'andamento', t))}</div>
     <div class="col">${caixaHTML('especialista', esp, a => cardHTML(a, 'esp', t))}</div>
-    <div class="col">${caixaHTML('resolvidos', res, a => cardComp(a, 'resolvido', t))}</div>
+    <div class="col">${caixaHTML('resolvidos', res, a => cardComp(a, 'resolvido', t), 'Atuação encerrada')}</div>
   </div>`;
 }
 
@@ -1742,6 +1741,7 @@ const etapaCaixa = cx => ETAPA_CX.find(k => cx.classList.contains(k));
 function podeSoltar(a, k) {
   const de = etapaDe(a);
   if (k === de || k === 'fila') return false;
+  if (E.aba === 'geral' && de === 'inativos' && k === 'andamento') return false;   // os parados já estão em Em andamento
   if (!a.analista) return k === 'andamento' || k === 'especialista';
   return true;
 }

@@ -1140,3 +1140,23 @@ body.arrastando-tk .tk-tip { display: none !important; }
 .card .acoes-c .tempos-c .sn.verm { color: #C8432F; }
 .card .acoes-c { flex-wrap: wrap; row-gap: 8px; }
 .card .acoes-c .tempos-c.tres { flex-basis: 100%; flex-wrap: nowrap; gap: 14px; }
+/* Especialista: três colunas, e os cards mostram que podem ser arrastados */
+.kanban.k3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kanban:not(.junto) .card[draggable="true"] { transition: box-shadow .15s, transform .15s, border-color .15s; }
+.kanban:not(.junto) .card[draggable="true"]:hover { border-color: #C3CAB6; box-shadow: 0 6px 16px rgba(40,50,20,.14); transform: translateY(-1px); }
+.kanban:not(.junto) .card[draggable="true"] .c1::after {
+  content: "\f58e"; font-family: "Font Awesome 5 Free"; font-weight: 900; font-size: 12px;
+  margin-left: auto; padding-left: 8px; align-self: center; color: #B4B9AA; transition: color .15s;
+}
+.kanban:not(.junto) .card[draggable="true"]:hover .c1::after { color: #6B745C; }
+.kanban:not(.junto) .card.com-esp[draggable="true"] .c1::after { color: rgba(207,229,154,.55); }
+.kanban:not(.junto) .card.com-esp[draggable="true"]:hover .c1::after { color: #CFE59A; }
+/* siglas com o total de atendimentos do cliente em cada módulo */
+.tag-mod { display: inline-flex; align-items: center; gap: 5px; }
+.tag-mod b { min-width: 15px; height: 15px; padding: 0 4px; border-radius: 4px; background: #fff; color: var(--v-esc); font-size: 10px; font-weight: 800; display: grid; place-items: center; }
+/* Recorrência por assunto em meia largura: os clientes descem para uma linha própria, abaixo do texto */
+.onda { grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: "qtd tx" "qtd clis"; row-gap: 8px; align-items: start; }
+.onda .qtd { grid-area: qtd; }
+.onda .tx { grid-area: tx; }
+.onda .clis { grid-area: clis; justify-content: flex-start; max-width: none; }
+.onda .tx .meta > span:last-child { white-space: nowrap; }
