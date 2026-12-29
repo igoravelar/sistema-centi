@@ -687,7 +687,7 @@
 .rosca .it[data-tip]:not(.clic) { cursor: help; }
 
 /* ====================== DETALHAMENTO DO ATENDIMENTO (modal grande) ====================== */
-.tk-modal.det {
+.tk-modal.det, .tk-modal {
   /* o modal fica fora de .tk: repete aqui os tokens que ele usa */
   --v: #8FBE2F; --v-h: #7DA82B; --v-esc: #5C6A35; --v1: #F5F9EA; --v2: #E6F0CC; --v3: #CDE19A;
   --az: #3E7FD0; --az-s: #EAF2FC; --la: #E0812C; --la-s: #FDF1E4; --ve: #C8432F; --ve-s: #FCEAE7; --am: #B7860B; --am-s: #FBF4DC;
@@ -1234,3 +1234,111 @@ body.arrastando-tk .tk-tip { display: none !important; }
 .rank-at th { padding-left: 6px; padding-right: 6px; letter-spacing: .03em; }
 .rank-at td { padding-left: 6px; padding-right: 6px; }
 .onda .tx .meta b { display: inline; font-size: inherit; font-weight: 700; }
+
+/* ---------- rankings: colunas centralizadas e Ver todos ---------- */
+.rank th.c, .rank td.c { text-align: center; }
+.cab-c .bt-ver { height: 30px; padding: 0 12px; font-size: 12px; }
+.rank-todos { max-height: calc(100vh - 60px); display: flex; flex-direction: column; }
+.rt-barra { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 30px; border-bottom: 1px solid #EEF1E8; }
+.rt-busca { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--bd); border-radius: 8px; background: #fff; width: 260px; }
+.rt-busca i { color: var(--tx3); font-size: 12px; }
+.rt-busca input { border: 0; outline: 0; font: inherit; font-size: 13px; flex: 1; min-width: 0; background: transparent; }
+.rt-busca:focus-within { border-color: var(--v); box-shadow: 0 0 0 3px rgba(143,190,47,.18); }
+.rt-eq { display: flex; flex-wrap: wrap; gap: 6px; }
+.rt-eq button { height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--bd); background: #fff; font: inherit; font-size: 12px; color: var(--tx2); cursor: pointer; }
+.rt-eq button:hover { border-color: var(--v3); }
+.rt-eq button.on { background: var(--v2); border-color: var(--v3); color: var(--v-esc); font-weight: 700; }
+.rt-lista { overflow: auto; padding: 10px 30px 24px; }
+.rt-lista thead th { position: sticky; top: 0; background: #fff; z-index: 1; padding-top: 8px; }
+.rt-vazio { padding: 30px; text-align: center; color: var(--tx3); }
+
+/* ---------- lista de protocolos na modal do tempo de espera ---------- */
+.esp-lista { margin-top: 22px; border-top: 1px solid #EEF1E8; padding-top: 18px; }
+.esp-cab { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.esp-cab h4 { margin: 0; }
+.esp-cab .nota { color: var(--tx3); font-size: 12px; }
+.esp-rolo { max-height: 360px; overflow: auto; border: 1px solid #EEF1E8; border-radius: 10px; }
+.esp-t thead th { position: sticky; top: 0; background: #FAFBF7; z-index: 1; padding: 10px 10px 8px; line-height: 1.3; vertical-align: bottom; }
+.esp-t td { padding: 8px 10px; }
+.esp-t td small { display: block; color: var(--tx3); font-size: 11px; }
+.esp-t td .nm { font-weight: 600; }
+.esp-v { display: inline-block; min-width: 58px; padding: 3px 8px; border-radius: 6px; font-weight: 700; font-variant-numeric: tabular-nums; background: #F1F3EC; color: var(--tx); }
+.esp-v.acima { background: #FBEBD8; color: #9A5310; }
+.esp-v.muito { background: #F8DCD6; color: #A8361F; }
+
+.kpi .val.longo { font-size: 24px; }
+.kpi .val.longo small { margin-left: 2px; font-size: 12px; }
+
+/* ordenadores da lista de protocolos */
+.esp-t th.ord { cursor: pointer; user-select: none; transition: color .15s; }
+.esp-t th.ord:hover { color: var(--tx); }
+.esp-t th .ord-t { display: inline-flex; align-items: flex-end; gap: 6px; }
+.esp-t th .ord-t i { font-size: 10px; color: #C9CDBE; margin-bottom: 1px; }
+.esp-t th.ord:hover .ord-t i { color: var(--tx2); }
+.esp-t th.ord.on { color: var(--v-esc); }
+.esp-t th.ord.on .ord-t i { color: var(--v); }
+.kpi .val small.seg { margin-left: 1px; }
+
+/* minigráfico dos totalizadores: fica a 20px da borda direita e a pelo menos 15px do número.
+   Se faltar espaço, ele é cortado pela esquerda (some o começo do dia e fica sempre o agora) */
+.kpi .k-corpo { gap: 12px; padding-left: 16px; padding-right: 20px; min-width: 0; }
+.kpi .val { white-space: nowrap; flex: 0 0 auto; margin-right: 3px; }
+.kpi .spark-bt { flex: 0 1 auto; min-width: 0; margin-left: auto; padding: 4px 0; overflow: hidden; display: flex; justify-content: flex-end; border-radius: 4px; }
+.kpi .spark-bt svg { flex: 0 0 auto; display: block; }
+.kpi .spark-bt:hover { background: none; box-shadow: none; }
+.kpi .spark-bt:hover svg { filter: drop-shadow(0 0 3px rgba(127,162,28,.35)); }
+@media (max-width: 1440px) {
+  .kpi .ic { width: 36px; height: 36px; font-size: 15px; border-radius: 10px; }
+  .kpi .val { font-size: 24px; }
+  .kpi .val small { font-size: 12px; }
+  .kpi .k-corpo { gap: 10px; padding-left: 14px; }
+  .kpi .val { margin-right: 5px; }
+}
+
+/* ====================== MODO ESCURO ======================
+   O tema escuro do shell (preferencias.js) gera a versão escura das cores declaradas,
+   mas não sabe o papel das variáveis da TK151: aqui elas ganham a versão escura à mão */
+html[data-tema="escuro"] .tk,
+html[data-tema="escuro"] .tk-modal,
+html[data-tema="escuro"] .tk-modal.det {
+  --v: #8FBE2F; --v-h: #9FCC42; --v-esc: #C9DE96;
+  --v1: #232A1C; --v2: #2D3922; --v3: #46592C; --v4: #6F8F30; --v5: #95BE3A; --v6: #B7D872;
+  --az: #6EA8EC; --az-s: #1E2B3B;
+  --la: #F0A35E; --la-s: #3A2B1C;
+  --vi: #AE92E6; --vi-s: #2B2439;
+  --ro: #EC86B0; --ro-s: #3A2231;
+  --ve: #EE7A64; --ve-s: #3D221E;
+  --am: #E4B845; --am-s: #362D16;
+  --tx: #ECEEE6; --tx2: #B7BCAD; --tx3: #8C9282;
+  --bd: #3A3D35; --bd2: #30332C;
+  --bg: #1C1E1A; --card: #25271F;
+  --ic-cz: #8C9282; --fundo: #1C1E1A;
+  --sombra: 0 1px 2px rgba(0,0,0,.35), 0 2px 10px rgba(0,0,0,.25);
+}
+/* fundo verde das abas de kanban: mais fechado no escuro */
+html[data-tema="escuro"] .tk-rolo.kanban-modo { background: linear-gradient(180deg, #1B2917 0%, #22351D 55%, #2A4224 100%); }
+/* troca de tema suave */
+html.trocando-tema .tk, html.trocando-tema .tk * { transition: background-color .3s, border-color .3s, color .3s !important; }
+/* rampa das barras de módulo (do mais procurado ao menos): no escuro, o menor fica mais perto do fundo */
+.tk { --rm0: #7FA21C; --rm1: #94B53A; --rm2: #A9C95C; --rm3: #BCD67E; --rm4: #CDE19A; }
+html[data-tema="escuro"] .tk { --rm0: #A9CF4A; --rm1: #8FB83A; --rm2: #769E2E; --rm3: #5E8326; --rm4: #4A6820; }
+/* botões de status do painel Analistas: a mistura com branco vira mistura com o card */
+html[data-tema="escuro"] .pst { border-color: color-mix(in srgb, var(--c) 45%, var(--card)); background: color-mix(in srgb, var(--c) 12%, var(--card)); }
+html[data-tema="escuro"] .pst:hover { background: color-mix(in srgb, var(--c) 22%, var(--card)); }
+html[data-tema="escuro"] .pst.on { background: color-mix(in srgb, var(--c) 20%, var(--card)); }
+/* mapa de horários e grade de clientes: rampas em variáveis, para o escuro manter a ordem dos tons */
+.tk { --mh0: #F1F3EC; --mh1: #E2ECC7; --mh2: #C5DC8A; --mh3: #9DBE45; --mh4: #6F9018; --cg1: #F1F6E3; --cg2: #E2ECC7; --cg3: #CFE0A0; }
+.mh-c { background: var(--mh0); } .mh-c.n1 { background: var(--mh1); } .mh-c.n2 { background: var(--mh2); } .mh-c.n3 { background: var(--mh3); } .mh-c.n4 { background: var(--mh4); }
+html[data-tema="escuro"] .tk { --mh0: #2C2F28; --mh1: #34441F; --mh2: #4B6726; --mh3: #6E952F; --mh4: #A3CD49; --cg1: #2C3723; --cg2: #3A4B28; --cg3: #4F6A2F; }
+html[data-tema="escuro"] .mh-c.futuro { background: transparent; border-color: #44473F; }
+/* linha do tempo do detalhamento no escuro: tons médios, para os trechos não sumirem no fundo */
+html[data-tema="escuro"] .g-tempo .faixa { background: #30332C; }
+html[data-tema="escuro"] .g-tempo .faixa i { border-right-color: #25271F; }
+html[data-tema="escuro"] .g-tempo i.tri, html[data-tema="escuro"] .g-tempo .leg i.tri { background: #4F78AE; }
+html[data-tema="escuro"] .g-tempo i.conv, html[data-tema="escuro"] .g-tempo .leg i.conv { background: #7FA23A; }
+html[data-tema="escuro"] .g-tempo i.agcli, html[data-tema="escuro"] .g-tempo .leg i.agcli { background: #5C6154; }
+html[data-tema="escuro"] .g-tempo i.esp15, html[data-tema="escuro"] .g-tempo .leg i.esp15 { background: #C49A3E; }
+html[data-tema="escuro"] .g-tempo i.esp30, html[data-tema="escuro"] .g-tempo .leg i.esp30 { background: #C36A5C; }
+html[data-tema="escuro"] .g-kpi.atn { border-color: #5A4524; background: #2E2619; }
+html[data-tema="escuro"] .g-kpi.atn b { color: #F0A35E; }
+html[data-tema="escuro"] .g-kpi.ruim { border-color: #5C302A; background: #301F1C; }

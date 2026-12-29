@@ -23,8 +23,8 @@ Object.assign(ICO, {
 
 const MODULOS_TICKET = [
   { nome: 'Ticket', ico: 'ticket', subs: [
-      { nome: 'Atendimento (TK150)', ico: 'balao' },
-      { nome: 'Painel de Atendimentos', ico: 'pizza', href: 'tk151.html', paginas: ['tk151.html'] },
+      { nome: 'TK150 Tela Atendimento', ico: 'balao' },
+      { nome: 'TK151 Painel Atendimentos', ico: 'pizza', href: 'tk151.html', paginas: ['tk151.html'] },
     ] },
   { nome: 'Dados Mestres',   ico: 'dados' },
   { nome: 'Gerais',          ico: 'gerais' },
@@ -50,6 +50,50 @@ tela.className = 'tela';
 tela.innerHTML = '<div class="tk" id="tk"></div>';
 main.appendChild(tela);
 const RAIZ = document.getElementById('tk');
+
+/* chave do modo escuro: o ícone "Alternar exibição" da barra de abas liga e desliga o tema escuro.
+   Por enquanto o escuro vale só para as telas do menu Ticket: a escolha fica numa chave própria
+   (centi:tema-ticket), sem mexer no tema das Preferências, que vale para as outras telas */
+const CHAVE_TEMA_TICKET = 'centi:tema-ticket';
+const ICO_CHAVE = {
+  off: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="8" cy="12" r="3" fill="currentColor"/>',
+  // ligado: a pílula cheia com o furo da bolinha à direita (evenodd, sem cores escritas, que o tema trocaria)
+  on: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7 7h10a5 5 0 0 1 0 10H7a5 5 0 0 1 0-10zM13 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0z"/>',
+};
+function temaTicket() { try { return localStorage.getItem(CHAVE_TEMA_TICKET); } catch { return null; } }
+function ligarChaveTema() {
+  const bt = document.querySelector('.doctabs-controles button[title="Alternar exibição"]');
+  if (!bt || typeof aplicarAparencia !== 'function') return;
+  const fonte = () => (typeof lerPrefs === 'function' ? lerPrefs().fonte : 0);
+  // a versão anterior gravava o escuro nas Preferências (e escurecia as outras telas): passa para a chave do Ticket, uma vez
+  try {
+    if (!localStorage.getItem('centi:tema-ticket-migrado')) {
+      const p = lerPrefs();
+      if (p.tema === 'escuro' && temaTicket() == null) { localStorage.setItem(CHAVE_TEMA_TICKET, 'escuro'); p.tema = 'claro'; gravarPrefs(p); }
+      localStorage.setItem('centi:tema-ticket-migrado', '1');
+    }
+  } catch {}
+  // o shell já aplicou o tema das Preferências; nas telas do Ticket vale o tema do Ticket
+  aplicarAparencia(temaTicket() === 'escuro' ? 'escuro' : 'claro', fonte());
+  const escuro = () => document.documentElement.dataset.tema === 'escuro';
+  const pinta = () => {
+    const e = escuro();
+    bt.title = e ? 'Voltar para o modo claro' : 'Ativar o modo escuro';
+    bt.setAttribute('aria-pressed', String(e));
+    bt.classList.toggle('chave-on', e);
+    bt.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO_CHAVE[e ? 'on' : 'off']}</svg>`;
+  };
+  bt.addEventListener('click', () => {
+    const novo = escuro() ? 'claro' : 'escuro';
+    try { localStorage.setItem(CHAVE_TEMA_TICKET, novo); } catch {}
+    document.documentElement.classList.add('trocando-tema');
+    aplicarAparencia(novo, fonte());
+    pinta();
+    setTimeout(() => document.documentElement.classList.remove('trocando-tema'), 350);
+  });
+  pinta();
+}
+ligarChaveTema();
 
 /* ------------------------------- utilitários ------------------------------- */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -565,15 +609,17 @@ function indicadoresHTML(L) {
   const andam = L.filter(a => a.status === 'andamento');
   const resolv = L.filter(a => a.status === 'resolvido');
   const atendidos = L.filter(a => a.primeira != null);
-  const esperaMedia = atendidos.length ? soma(atendidos, a => a.primeira) / atendidos.length : 0;
+  const noPrazo = atendidos.filter(a => a.primeira <= 2).length;   // meta do suporte: 1ª resposta em até 2 min
+  const esperas = atendidos.map(a => esperaDe(a).total);
+  const esperaMedia = esperas.length ? soma(esperas, x => x) / esperas.length : 0;
   const maiorFila = fila.length ? Math.max(...fila.map(a => agora() - a.ini)) : 0;
   const vf = L.filter(a => a.vf).length;
   const sugeridos = L.filter(a => a.marcas.includes('USAR_VICENTIFULL')).length;
   const ontemMesmaHora = Math.round(L.length * 1.09);
   const delta = L.length ? Math.round((L.length - ontemMesmaHora) * 100 / ontemMesmaHora) : 0;
 
-  const kpi = (ic, cor, rot, val, det, extra) => `<div class="cartao kpi"><div class="k-tit">${rot}</div>
-    <div class="k-corpo"><span class="ic ${cor}"><i class="fas ${ic}"></i></span><span class="val num">${val}</span>${extra || ''}</div>
+  const kpi = (ic, cor, rot, val, det, extra, cls) => `<div class="cartao kpi"><div class="k-tit">${rot}</div>
+    <div class="k-corpo"><span class="ic ${cor}"><i class="fas ${ic}"></i></span><span class="val num${cls ? ' ' + cls : ''}">${val}</span>${extra || ''}</div>
     <div class="k-rod">${det}</div></div>`;
 
   return `
@@ -581,8 +627,8 @@ function indicadoresHTML(L) {
     ${kpi('fa-ticket-alt', '', 'Atendimentos no dia', L.length, `<span class="delta ${delta > 0 ? 'sobe' : 'desce'}"><i class="fas fa-arrow-${delta > 0 ? 'up' : 'down'}"></i>${Math.abs(delta)}%</span> vs. ontem até ${hhmm(agora())}`, sparkHTML(L))}
     ${kpi('fa-headset', 'az', 'Em andamento agora', andam.length, `${andam.filter(a => a.especialista).length} com especialista · ${L.filter(a => a.status === 'inativo').length} inativos`, sparkHora(serieDia(L, 'andam', andam.length), '#3E7FD0', v => `${v} em andamento`, 'andam'))}
     ${kpi('fa-hourglass-half', 've', 'Fila de espera', fila.length, fila.length ? `maior espera ${dur(maiorFila)}` : 'ninguém esperando', sparkHora(serieDia(L, 'fila', fila.length), '#C8432F', v => `${v} na fila`, 'fila'))}
-    ${kpi('fa-stopwatch', 'la', 'Espera até a 1ª resposta', esperaMedia.toFixed(1).replace('.', ',') + '<small>min</small>', `média de ${atendidos.length} atendimentos`, sparkHora(serieDia(L, 'espera'), '#E0812C', v => `espera média de ${String(v).replace('.', ',')} min na hora`, 'espera'))}
-    ${kpi('fa-robot', 'vi', 'VicentiFULL acionado', vf + `<small>${pct(vf, atendidos.length)}%</small>`, `${sugeridos} vezes sugerido e não usado`, sparkHora(serieDia(L, 'vf'), '#8A63C9', v => `${v} acionamento${v === 1 ? '' : 's'} na hora`, 'vf'))}
+    ${kpi('fa-stopwatch', 'la', 'Tempo médio de espera', minSeg(esperaMedia), `média de ${esperas.length} atendimentos`, sparkHora(serieDia(L, 'espera'), '#E0812C', v => `espera média de ${mmss(v)} min`, 'espera'))}
+    ${kpi('fa-check-circle', '', 'Resolvidos no dia', resolv.length + `<small>${pct(resolv.length, L.length)}%</small>`, `de ${L.length} atendimentos do dia`, sparkHora(serieDia(L, 'res'), '#7FA21C', v => `${v} resolvido${v === 1 ? '' : 's'} na meia hora`, 'res'))}
   </div>
 
   <div class="grade" style="margin-top:16px">
@@ -594,8 +640,10 @@ function indicadoresHTML(L) {
     <div class="cartao c4">
       <div class="cab-c"><h3><span class="ic"><i class="fas fa-tachometer-alt"></i></span>Ritmo do dia</h3></div>
       <div class="gauges">
-        ${gauge(pct(resolv.length, L.length), 'Resolução', `${resolv.length} de ${L.length} resolvidos`, '#7FA21C', 60)}
-        ${gauge(pct(atendidos.filter(a => a.primeira <= 5).length, atendidos.length), '1ª resposta ≤ 5 min', 'meta: 80%', '#3E7FD0', 80)}
+        ${gauge(pct(resolv.length, L.length), 'Resolução', `${resolv.length} de ${L.length} resolvidos`, '#7FA21C', 60,
+          'dos atendimentos do dia já foram resolvidos')}
+        ${gauge(pct(noPrazo, atendidos.length), '1ª resposta ≤ 2 min', `${noPrazo} de ${atendidos.length} no prazo`, '#3E7FD0', 80,
+          'dos clientes receberam a 1ª resposta do analista em até 2 minutos')}
       </div>
       <div class="divisor"></div>
       <div class="mini-linhas">
@@ -606,7 +654,7 @@ function indicadoresHTML(L) {
     </div>
 
     <div class="cartao c4">
-      <div class="cab-c"><h3><span class="ic"><i class="fas fa-layer-group"></i></span>Atendimentos por módulo</h3><span class="esp"></span><span class="nota">clique para filtrar</span></div>
+      <div class="cab-c"><h3><span class="ic"><i class="fas fa-layer-group"></i></span>Atendimentos por módulo</h3></div>
       ${modulosHTML(L)}
     </div>
     <div class="cartao c4">
@@ -625,11 +673,11 @@ function indicadoresHTML(L) {
     </div>
 
     <div class="cartao c6">
-      <div class="cab-c"><h3><span class="ic"><i class="fas fa-trophy"></i></span>Ranking de atendimentos do dia</h3></div>
+      <div class="cab-c"><h3><span class="ic"><i class="fas fa-trophy"></i></span>Ranking de atendimentos do dia</h3><span class="esp"></span><button class="bt-card contorno bt-ver" data-ver-todos="at">Ver todos</button></div>
       ${rankingHTML(L)}
     </div>
     <div class="cartao c6">
-      <div class="cab-c"><h3><span class="ic az"><i class="fas fa-robot"></i></span>Quem mais aciona o VicentiFULL</h3></div>
+      <div class="cab-c"><h3><span class="ic az"><i class="fas fa-robot"></i></span>Quem mais aciona o VicentiFULL</h3><span class="esp"></span><button class="bt-card contorno bt-ver" data-ver-todos="vf">Ver todos</button></div>
       ${rankingVfHTML(L)}
     </div>
 
@@ -717,13 +765,14 @@ function ligarLinha(L) {
 }
 
 /* velocímetro (meia-lua) com marca da meta */
-function gauge(p, rot, det, cor, meta) {
+function gauge(p, rot, det, cor, meta, expl) {
   const cx = 100, cy = 98, r = 76;
   const pt = a => [cx + r * Math.cos(a * Math.PI / 180), cy - r * Math.sin(a * Math.PI / 180)];
   const arco = (a0, a1) => { const [x0, y0] = pt(a0), [x1, y1] = pt(a1); return `M${x0},${y0} A${r},${r} 0 0 1 ${x1},${y1}`; };
   const fim = 180 - 180 * Math.min(100, p) / 100;
   const am = 180 - 180 * meta / 100; const [mx0, my0] = [cx + (r - 13) * Math.cos(am * Math.PI / 180), cy - (r - 13) * Math.sin(am * Math.PI / 180)]; const [mx1, my1] = [cx + (r + 13) * Math.cos(am * Math.PI / 180), cy - (r + 13) * Math.sin(am * Math.PI / 180)];
-  return `<div class="gauge" data-tip="${esc(rot)}: <b>${p}%</b><br>${esc(det)} · meta ${meta}%">
+  const sit = p >= meta ? `<b class='cai-t'>meta atingida</b>` : `falta${meta - p === 1 ? '' : 'm'} <b>${meta - p} ponto${meta - p === 1 ? '' : 's'}</b> para a meta`;
+  return `<div class="gauge" data-tip="<b>${esc(rot)}</b><br><b>${p}%</b> ${esc(expl || '')} (${esc(det)})<br>Meta: ${meta}% · ${sit}">
     <svg viewBox="0 0 200 118"><path d="${arco(180, 0)}" fill="none" stroke="#EEF1E8" stroke-width="14" stroke-linecap="round"/>
       ${p > 0 ? `<path d="${arco(180, fim)}" fill="none" stroke="${cor}" stroke-width="14" stroke-linecap="round"/>` : ''}
       <line x1="${mx0}" y1="${my0}" x2="${mx1}" y2="${my1}" stroke="#2F3428" stroke-width="2" stroke-linecap="round" opacity=".55"/>
@@ -737,7 +786,7 @@ function modulosHTML(L) {
   if (!cont.length) return vazio('Nenhum atendimento com estes filtros.');
   const max = cont[0][1];
   return `<div class="barras">${cont.map(([m, q], i) => `<div class="barra${E.F.mod.includes(m) ? ' ativa' : ''}" data-filtra="mod|${m}" data-tip="<b>${m} · ${MODULOS[m]}</b><br>${q} atendimentos · ${pct(q, L.length)}% do dia">
-    <span class="cod">${m}</span><span class="tr"><i style="width:${q * 100 / max}%;background:${['#7FA21C', '#94B53A', '#A9C95C', '#BCD67E', '#CDE19A'][Math.min(4, i)]}"></i></span><span class="q num">${q}</span></div>`).join('')}</div>`;
+    <span class="cod">${m}</span><span class="tr"><i style="width:${q * 100 / max}%;background:var(--rm${Math.min(4, i)})"></i></span><span class="q num">${q}</span></div>`).join('')}</div>`;
 }
 
 function rosca(itens, centroN, centroT) {
@@ -762,7 +811,8 @@ function serieDia(L, tipo, atual) {
     if (tipo === 'andam') v = L.filter(a => a.primeira != null && a.ini + a.primeira <= tt && (a.fim == null || a.fim > tt) && (a.status !== 'inativo' || a.ult > tt)).length;
     else if (tipo === 'fila') v = L.filter(a => a.ini <= tt && (a.primeira == null || a.ini + a.primeira > tt)).length;
     else if (tipo === 'vf') v = L.filter(a => a.vf && a.vfHora > tt - 60 && a.vfHora <= tt).length;
-    else { const g = L.filter(a => a.primeira != null && a.ini > tt - 60 && a.ini <= tt); v = g.length ? Math.round(soma(g, a => a.primeira) / g.length * 10) / 10 : 0; }
+    else if (tipo === 'res') v = L.filter(a => a.fim != null && a.fim > tt - 30 && a.fim <= tt).length;
+    else { const g = L.filter(a => a.primeira != null && a.ini > tt - 60 && a.ini <= tt); v = g.length ? Math.round(soma(g, a => esperaDe(a).total) / g.length * 10) / 10 : 0; }
     out.push({ t: tt, v });
     if (tt === fim) break;
   }
@@ -817,7 +867,7 @@ function abrirTrinta() {
   const marcas = []; for (let v = 0; v <= topo; v += 25) marcas.push(v);
   const grade = marcas.map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#EEF1E8"/><text x="${P.l - 8}" y="${Y(v) + 3.5}" text-anchor="end" font-size="10.5" fill="#9EA393">${v}</text>`).join('');
   const barras = S.map((x, i) => {
-    const bx = P.l + i * passo + 3, y = Y(x.v), cor = x.hoje ? '#7FA21C' : x.fds ? '#DCE7C0' : '#A9C95C';
+    const bx = P.l + i * passo + 3, y = Y(x.v), cor = x.hoje ? '#7FA21C' : x.fds ? (temaEscuro() ? '#46582A' : '#DCE7C0') : (temaEscuro() ? '#7E9C3E' : '#A9C95C');
     const tip = `<b>${NOMES_DIA[x.d.getDay()]} ${ddmm(x.d)}</b><br>${x.v} atendimentos${x.hoje ? ' até ' + hhmm(agora()) + ' (parcial)' : ''}`;
     return `<g data-tip="${esc(tip)}"><rect x="${P.l + i * passo}" y="${P.t}" width="${passo}" height="${H - P.t - P.b}" fill="transparent"/>
       <path d="${barra(bx, y, bw, Y(0) - y)}" fill="${cor}"/>
@@ -846,7 +896,7 @@ function abrirTrinta() {
         
       </svg>
       <div class="legenda leg-modal">
-        <span><i class="qd" style="background:#A9C95C"></i>Dia útil</span><span><i class="qd" style="background:#DCE7C0"></i>Fim de semana</span>
+        <span><i class="qd" style="background:${temaEscuro() ? '#7E9C3E' : '#A9C95C'}"></i>Dia útil</span><span><i class="qd" style="background:${temaEscuro() ? '#46582A' : '#DCE7C0'}"></i>Fim de semana</span>
         <span><i class="qd" style="background:#7FA21C"></i>Hoje (parcial)</span><span><i class="ln tr" style="color:#5C6A35"></i>Média dos dias úteis</span></div>
     </div></div>`;
   document.body.appendChild(m);
@@ -858,17 +908,21 @@ const DIA_CFG = {
     sub: 'quantos atendimentos estavam em curso a cada meia hora' },
   fila: { t: 'Fila de espera ao longo do dia', un: v => `${v} na fila`, cor: '#C8432F', claro: '#EDB8AE', nm: 'Na fila',
     sub: 'quantos clientes esperavam atendimento a cada meia hora' },
-  espera: { t: 'Espera até a 1ª resposta ao longo do dia', un: v => `${String(v).replace('.', ',')} min de espera média`, cor: '#E0812C', claro: '#F4CDA2', nm: 'Espera média', dec: true, min: true,
-    sub: 'espera média dos atendimentos iniciados na última hora, a cada meia hora' },
+  espera: { t: 'Tempo médio de espera ao longo do dia', un: v => `${v} min de espera média`, cor: '#E0812C', claro: '#F4CDA2', nm: 'Espera média', dec: true, min: true, fmt: v => mmss(v),
+    sub: 'espera pela 1ª resposta + inatividade do analista após a última mensagem do cliente, pela hora de início' },
+  res: { t: 'Resolvidos ao longo do dia', un: v => `${v} resolvido${v === '1' ? '' : 's'}`, cor: '#7FA21C', claro: '#CDE19A', nm: 'Resolvidos', intervalo: true,
+    sub: 'atendimentos encerrados em cada meia hora' },
   vf: { t: 'VicentiFULL acionado ao longo do dia', un: v => `${v} acionamento${v === 1 ? '' : 's'} na última hora`, cor: '#8A63C9', claro: '#CDBBEA', nm: 'Acionamentos',
     sub: 'acionamentos do VicentiFULL na última hora, a cada meia hora' },
 };
 function abrirDia(tipo) {
   const c = DIA_CFG[tipo], S = SERIES_DIA[tipo];
   if (!c || !S || !S.length) return;
-  const fmt = v => c.dec ? String(Math.round(v * 10) / 10).replace('.', ',') : String(Math.round(v));
+  const claro = temaEscuro() ? misturar(c.cor, '#25271F', 0.5) : c.claro;
+  const fmt = v => c.fmt ? c.fmt(v) : c.dec ? String(Math.round(v * 10) / 10).replace('.', ',') : String(Math.round(v));
   const comV = S.filter(x => x.v > 0 || !c.min);
-  const media = comV.length ? soma(comV, x => x.v) / comV.length : 0;
+  // no tempo de espera a média do dia é a dos atendimentos (a mesma do card), não a das barras
+  const media = tipo === 'espera' ? mediaEspera(LA) : comV.length ? soma(comV, x => x.v) / comV.length : 0;
   const pico = S.reduce((m, x) => x.v > m.v ? x : m, { v: -1 });
   const menor = comV.reduce((m, x) => x.v < m.v ? x : m, { v: Infinity });
   const u = S[S.length - 1], ant = S[S.length - 2];
@@ -886,18 +940,29 @@ function abrirDia(tipo) {
   const almoco = iA >= 0 ? (() => { const x0 = P.l + iA * passo, x1 = P.l + (iB < 0 ? S.length : iB) * passo;
     return `<rect x="${x0}" y="${P.t - 14}" width="${x1 - x0}" height="${H - P.t - P.b + 14}" fill="#F4F5F0" rx="6"/>
       <text x="${(x0 + x1) / 2}" y="${P.t - 3}" text-anchor="middle" font-size="9.5" fill="#9EA393" letter-spacing=".04em">ALMOÇO</text>`; })() : '';
+  const iniDe = i => i ? S[i - 1].t : EXP_INI;   // início da meia hora da barra i (no modo intervalo)
   const barras = S.map((x, i) => {
     const bx = P.l + i * passo + (passo - bw) / 2, y = Y(x.v), agoraB = i === S.length - 1;
     const d = i ? Math.round((x.v - S[i - 1].v) * 10) / 10 : 0;
     const var_ = !i ? '' : d > 0 ? ` · <b class='sobe-t'>▲ subiu ${fmt(d)}</b>` : d < 0 ? ` · <b class='cai-t'>▼ caiu ${fmt(-d)}</b>` : ' · estável';
-    const tip = `<b>${agoraB ? 'agora · ' : ''}${hhmm(x.t)}</b><br>${c.un(fmt(x.v))}${var_}`;
+    const quando = c.intervalo ? `${hhmm(iniDe(i))} às ${hhmm(x.t)}${agoraB ? ' · agora (parcial)' : ''}` : `${agoraB ? 'agora · ' : ''}${hhmm(x.t)}`;
+    const tip = `<b>${quando}</b><br>${c.un(fmt(x.v))}${var_}`;
     const rot = agoraB || x === pico;
+    const rotulos = c.intervalo ? '' : `<text x="${bx + bw / 2}" y="${H - P.b + 16}" text-anchor="middle" font-size="10.5" fill="${agoraB ? '#2F3428' : '#9EA393'}" font-weight="${agoraB ? 700 : 400}">${hhmm(x.t)}</text>
+      ${agoraB ? `<text x="${bx + bw / 2}" y="${H - P.b + 30}" text-anchor="middle" font-size="9" fill="#B4B9AA">agora</text>` : ''}`;
     return `<g data-tip="${esc(tip)}"><rect x="${P.l + i * passo}" y="${P.t}" width="${passo}" height="${H - P.t - P.b}" fill="transparent"/>
-      <path d="${barra(bx, y, bw, Y(0) - y)}" fill="${agoraB ? c.cor : c.claro}"/>
+      <path d="${barra(bx, y, bw, Y(0) - y)}" fill="${agoraB ? c.cor : claro}"/>
       ${rot ? `<text x="${bx + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#2F3428">${fmt(x.v)}</text>` : ''}
-      <text x="${bx + bw / 2}" y="${H - P.b + 16}" text-anchor="middle" font-size="10.5" fill="${agoraB ? '#2F3428' : '#9EA393'}" font-weight="${agoraB ? 700 : 400}">${hhmm(x.t)}</text>
-      ${agoraB ? `<text x="${bx + bw / 2}" y="${H - P.b + 30}" text-anchor="middle" font-size="9" fill="#B4B9AA">agora</text>` : ''}</g>`;
+      ${rotulos}</g>`;
   }).join('');
+  /* modo intervalo: horários e marquinhas nas viradas de meia hora, nas bordas das barras */
+  const viradas = !c.intervalo ? '' : [EXP_INI, ...S.map(x => x.t)].map((t, k) => {
+    const x = P.l + k * passo, ult = k === S.length, cheia = t % 60 === 0;
+    return `<line x1="${x}" x2="${x}" y1="${Y(0)}" y2="${Y(0) + (cheia ? 7 : 5)}" stroke="${ult ? '#2F3428' : '#9EA393'}" stroke-width="${cheia ? 1.4 : 1}"/>
+      <text x="${x}" y="${H - P.b + 18}" text-anchor="${k === 0 ? 'start' : ult ? 'end' : 'middle'}" font-size="10.5" fill="${ult ? '#2F3428' : '#9EA393'}" font-weight="${ult ? 700 : cheia ? 600 : 400}">${hhmm(t)}</text>
+      ${ult ? `<text x="${x}" y="${H - P.b + 32}" text-anchor="end" font-size="9" fill="#B4B9AA">agora</text>` : ''}`;
+  }).join('');
+  const quandoK = x => c.intervalo ? `das ${hhmm(iniDe(S.indexOf(x)))} às ${hhmm(x.t)}` : `às ${hhmm(x.t)}`;
   const ym = Y(media);
   const dU = ant ? Math.round((u.v - ant.v) * 10) / 10 : 0;
   const varU = !ant ? '' : dU > 0 ? `<span class="sobe-k">▲ ${fmt(dU)} desde ${hhmm(ant.t)}</span>` : dU < 0 ? `<span class="cai-k">▼ ${fmt(-dU)} desde ${hhmm(ant.t)}</span>` : `<span>estável desde ${hhmm(ant.t)}</span>`;
@@ -911,21 +976,26 @@ function abrirDia(tipo) {
     </div><span class="esp"></span><button class="fechar" data-fechar-modal title="Fechar"><i class="fas fa-times"></i></button></div>
     <div class="trinta-corpo">
       <div class="trinta-kpis">
-        <div><small>Agora · ${hhmm(u.t)}</small><b class="num">${fmt(u.v)}${un}</b>${varU}</div>
-        <div><small>Pico do dia</small><b class="num">${fmt(pico.v)}${un}</b><span>às ${hhmm(pico.t)}</span></div>
+        <div><small>${c.intervalo ? `Agora · ${hhmm(iniDe(S.length - 1))} às ${hhmm(u.t)}` : `Agora · ${hhmm(u.t)}`}</small><b class="num">${fmt(u.v)}${un}</b>${varU}</div>
+        <div><small>Pico do dia</small><b class="num">${fmt(pico.v)}${un}</b><span>${quandoK(pico)}</span></div>
         <div><small>Média do dia</small><b class="num">${fmt(media)}${un}</b></div>
-        <div><small>Menor${c.min ? ' espera' : ' valor'}</small><b class="num">${menor.v === Infinity ? '—' : fmt(menor.v) + un}</b>${menor.v === Infinity ? '' : `<span>às ${hhmm(menor.t)}</span>`}</div>
+        <div><small>Menor${c.min ? ' espera' : ' valor'}</small><b class="num">${menor.v === Infinity ? '—' : fmt(menor.v) + un}</b>${menor.v === Infinity ? '' : `<span>${quandoK(menor)}</span>`}</div>
       </div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="${esc(c.t)}">
-        ${almoco}${grade}${barras}
+        ${almoco}${grade}${barras}${viradas}
         <line x1="${P.l}" x2="${W - P.r}" y1="${ym}" y2="${ym}" stroke="#5C6A35" stroke-width="1.5" stroke-dasharray="5 4" pointer-events="none"/>
       </svg>
       <div class="legenda leg-modal">
-        <span><i class="qd" style="background:${c.claro}"></i>${c.nm} a cada 30 min</span><span><i class="qd" style="background:${c.cor}"></i>Agora</span>
+        <span><i class="qd" style="background:${claro}"></i>${c.nm} a cada 30 min</span><span><i class="qd" style="background:${c.cor}"></i>Agora</span>
         <span><i class="qd" style="background:#ECEEE6"></i>Intervalo de almoço</span><span><i class="ln tr" style="color:#5C6A35"></i>Média do dia</span></div>
+      ${tipo === 'espera' ? listaEsperaHTML(LA) : ''}
     </div></div>`;
   document.body.appendChild(m);
-  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-fechar-modal]')) m.remove(); });
+  m.addEventListener('click', ev => {
+    if (ev.target === m || ev.target.closest('[data-fechar-modal]')) { m.remove(); return; }
+    const o = ev.target.closest('[data-ord-esp]'); if (o) { ordenarEspera(m, o.dataset.ordEsp); return; }
+    const l = ev.target.closest('[data-esp-card]'); if (l) { m.remove(); abrirModal(l.dataset.espCard); }
+  });
 }
 /* ---------- horários: mapa da semana e solicitações fora do expediente ---------- */
 /* expediente: 08:00–12:00 e 13:00–17:30, de segunda a sexta. A coluna das 17h é metade expediente. */
@@ -981,7 +1051,7 @@ function mapaHorasHTML(L) {
       const quando = ehFimDeSemana(d) ? 'fim de semana' : ff === 1 ? 'fora do horário' : ff ? 'expediente até 17:30' : 'no expediente';
       return `<span class="mh-c n${nivelMH(v, max)}${ff ? ' fora' : ' dentro'}${ff && ff < 1 ? ' meio' : ''}" data-tip="<b>${d[0]} ${d[1]}/12 · ${String(h).padStart(2, '0')}h–${String(h + 1).padStart(2, '0')}h</b><br>${v} acionamento${v === 1 ? '' : 's'} · ${quando}"></span>`;
     }).join('')}</div>`).join('');
-  const leg = `<div class="mh-leg"><span class="t">Acionamentos por hora</span>${[0, 1, 2, 3, 4].map(n => `<span class="mh-lg"><i style="background:${COR_MH[n]}"></i>${n === 0 ? '0' : `${(n - 1) * passo + 1}${n === 4 ? '+' : '–' + n * passo}`}</span>`).join('')}
+  const leg = `<div class="mh-leg"><span class="t">Acionamentos por hora</span>${[0, 1, 2, 3, 4].map(n => `<span class="mh-lg"><i style="background:var(--mh${n})"></i>${n === 0 ? '0' : `${(n - 1) * passo + 1}${n === 4 ? '+' : '–' + n * passo}`}</span>`).join('')}
     <span class="esp"></span><span class="mh-lg"><i class="exp"></i>Expediente: 08:00–12:00 e 13:00–17:30, seg. a sex.</span></div>`;
   // destaques
   let pico = { v: -1 }, picoFora = { v: -1 }; const porHoraFora = Array(24).fill(0); const porHoraDentro = Array(24).fill(0);
@@ -1050,27 +1120,68 @@ function porAnalista(L) {
   L.filter(a => a.analista).forEach(a => { const x = m[a.analista] = m[a.analista] || { u: a.analista, n: 0, res: 0, durs: [], vf: 0, sug: 0, pos: 0 }; x.n++; if (a.status === 'resolvido') { x.res++; x.durs.push(a.fim - a.ini); } if (a.vf) x.vf++; if (a.marcas.includes('USAR_VICENTIFULL')) x.sug++; x.pos += a.marcas.filter(k => MK[k].gr === 'positiva').length; });
   return Object.values(m);
 }
-function rankingHTML(L) {
-  const R = porAnalista(L).sort((a, b) => b.n - a.n || b.res - a.res).slice(0, 8);
-  if (!R.length) return vazio('Sem atendimentos para ranquear.');
-  return `<table class="rank rank-at"><thead><tr><th style="width:38px">#</th><th>Analista</th><th>Equipe</th><th class="d">Em andamento</th><th class="d">Resolvidos</th><th class="d">Atendimentos</th><th class="d">Tempo médio</th></tr></thead><tbody>
-  ${R.map((r, i) => `<tr data-filtra="ana|${r.u}" style="cursor:pointer"><td><span class="pos p${i + 1}">${i + 1}</span></td>
-    <td><span class="nm">${r.u}</span></td><td class="eq">${ANA[r.u].eq}</td>
-    <td class="d num" data-tip="${r.n - r.res} em curso, contando os inativos">${r.n - r.res}</td><td class="d num">${r.res}</td><td class="d"><b class="num">${r.n}</b></td>
-    <td class="d num" data-tip="Da abertura do chat ao encerramento, só dos resolvidos">${r.durs.length ? dur(soma(r.durs, x => x) / r.durs.length) : '—'}</td></tr>`).join('')}
-  </tbody></table>`;
+const ordemRank = {
+  at: R => R.sort((a, b) => b.n - a.n || b.res - a.res),
+  vf: R => R.sort((a, b) => b.vf - a.vf || (b.vf / b.n) - (a.vf / a.n)),
+};
+function cabRank(tipo) {
+  return tipo === 'at'
+    ? `<th style="width:38px">#</th><th>Analista</th><th>Equipe</th><th class="c">Em andamento</th><th class="c">Resolvidos</th><th class="c">Atendimentos</th><th class="c">Tempo médio</th>`
+    : `<th style="width:38px">#</th><th>Analista</th><th>Equipe</th><th class="c">Acionamentos</th><th class="c">% dos atend.</th><th class="c">Sugerido, não usado</th>`;
 }
-function rankingVfHTML(L) {
-  const R = porAnalista(L).sort((a, b) => b.vf - a.vf || (b.vf / b.n) - (a.vf / a.n)).slice(0, 8);
+function linhaRank(r, tipo) {
+  const ini = `<tr data-filtra="ana|${r.u}" style="cursor:pointer"><td><span class="pos p${r.pos}">${r.pos}</span></td><td><span class="nm">${r.u}</span></td><td class="eq">${ANA[r.u].eq}</td>`;
+  if (tipo === 'at') return ini + `<td class="c num" data-tip="${r.n - r.res} em curso, contando os inativos">${r.n - r.res}</td><td class="c num">${r.res}</td><td class="c"><b class="num">${r.n}</b></td>
+    <td class="c num" data-tip="Da abertura do chat ao encerramento, só dos resolvidos">${r.durs.length ? dur(soma(r.durs, x => x) / r.durs.length) : '—'}</td></tr>`;
+  return ini + `<td class="c"><b class="num">${r.vf}</b></td><td class="c num">${pct(r.vf, r.n)}%</td>
+    <td class="c">${r.sug ? `<span class="selo la" data-tip="O VicentiFULL tinha base para resolver e não foi acionado"><i class="fas fa-magic"></i>${r.sug}</span>` : '<span class="selo v"><i class="fas fa-check"></i>0</span>'}</td></tr>`;
+}
+function rankDe(L, tipo) { return ordemRank[tipo](porAnalista(L)).map((r, i) => ({ ...r, pos: i + 1 })); }
+function rankingHTML(L) { return tabelaRank(rankDe(L, 'at').slice(0, 8), 'at'); }
+function rankingVfHTML(L) { return tabelaRank(rankDe(L, 'vf').slice(0, 8), 'vf'); }
+function tabelaRank(R, tipo) {
   if (!R.length) return vazio('Sem atendimentos para ranquear.');
-  const max = Math.max(1, R[0].vf);
-  return `<table class="rank rank-at"><thead><tr><th style="width:38px">#</th><th>Analista</th><th>Equipe</th><th class="d">Acionamentos</th><th class="d">% dos atend.</th><th class="d">Sugerido, não usado</th></tr></thead><tbody>
-  ${R.map((r, i) => `<tr data-filtra="ana|${r.u}" style="cursor:pointer"><td><span class="pos p${i + 1}">${i + 1}</span></td>
-    <td><span class="nm">${r.u}</span></td><td class="eq">${ANA[r.u].eq}</td>
-    <td class="d"><div class="inline-bar"><span class="tr"><i style="width:${r.vf * 100 / max}%;background:#7FA8E0"></i></span><b class="num">${r.vf}</b></div></td>
-    <td class="d num">${pct(r.vf, r.n)}%</td>
-    <td class="d">${r.sug ? `<span class="selo la" data-tip="O VicentiFULL tinha base para resolver e não foi acionado"><i class="fas fa-magic"></i>${r.sug}</span>` : '<span class="selo v"><i class="fas fa-check"></i>0</span>'}</td></tr>`).join('')}
-  </tbody></table>`;
+  return `<table class="rank rank-at"><thead><tr>${cabRank(tipo)}</tr></thead><tbody>${R.map(r => linhaRank(r, tipo)).join('')}</tbody></table>`;
+}
+/* modal com todos os analistas, com busca e filtro por equipe */
+function abrirRankTodos(tipo) {
+  const R = rankDe(LA, tipo);
+  const equipes = [...new Set(R.map(r => ANA[r.u].eq))].sort();
+  const st = { q: '', eq: [] };
+  const m = document.createElement('div');
+  m.className = 'tk-modal';
+  const tit = tipo === 'at' ? 'Ranking de atendimentos do dia' : 'Quem mais aciona o VicentiFULL';
+  m.innerHTML = `<div class="caixa-m trinta rank-todos" role="dialog" aria-modal="true">
+    <div class="topo"><div><h2>${tit}</h2><div class="meta">Todos os ${R.length} analistas com atendimento hoje${qtdFiltros() ? ' · <b>com os filtros aplicados</b>' : ''} · clique numa linha para filtrar o painel</div></div>
+      <span class="esp"></span><button class="fechar" data-fechar-modal title="Fechar"><i class="fas fa-times"></i></button></div>
+    <div class="rt-barra">
+      <div class="rt-busca"><i class="fas fa-search"></i><input type="text" placeholder="Buscar analista" data-rt-busca></div>
+      <div class="rt-eq"><button class="on" data-rt-eq="">Todas as equipes</button>${equipes.map(e => `<button data-rt-eq="${e}">${e.replace('EQUIPE', 'Equipe')}</button>`).join('')}</div>
+    </div>
+    <div class="rt-lista"></div></div>`;
+  const lista = m.querySelector('.rt-lista');
+  const pinta = () => {
+    const q = sem(st.q.trim());
+    const F = R.filter(r => (!q || sem(r.u).includes(q)) && (!st.eq.length || st.eq.includes(ANA[r.u].eq)));
+    lista.innerHTML = F.length ? `<table class="rank rank-at"><thead><tr>${cabRank(tipo)}</tr></thead><tbody>${F.map(r => linhaRank(r, tipo)).join('')}</tbody></table>`
+      : '<div class="rt-vazio">Nenhum analista encontrado.</div>';
+  };
+  pinta();
+  document.body.appendChild(m);
+  m.querySelector('[data-rt-busca]').focus({ preventScroll: true });
+  m.addEventListener('input', ev => { if (ev.target.matches('[data-rt-busca]')) { st.q = ev.target.value; pinta(); } });
+  m.addEventListener('click', ev => {
+    if (ev.target === m || ev.target.closest('[data-fechar-modal]')) { m.remove(); return; }
+    const b = ev.target.closest('[data-rt-eq]');
+    if (b) {
+      const e = b.dataset.rtEq;
+      if (!e) st.eq = []; else st.eq = st.eq.includes(e) ? st.eq.filter(x => x !== e) : [...st.eq, e];
+      m.querySelectorAll('[data-rt-eq]').forEach(x => x.classList.toggle('on', x.dataset.rtEq ? st.eq.includes(x.dataset.rtEq) : !st.eq.length));
+      pinta(); return;
+    }
+    const tr = ev.target.closest('[data-filtra]');
+    if (tr) { const u = tr.dataset.filtra.split('|')[1]; m.remove(); if (!E.F.ana.includes(u)) E.F.ana.push(u); render(); }
+  });
 }
 
 function ondasHTML(L) {
@@ -1096,7 +1207,7 @@ function clientesHTML(L) {
   const totMod = {}; R.forEach(r => Object.entries(r.mods).forEach(([m, q]) => { totMod[m] = (totMod[m] || 0) + q; }));
   const mods = Object.keys(totMod).sort((a, b) => totMod[b] - totMod[a] || a.localeCompare(b));
   const max = Math.max(...R.flatMap(r => Object.values(r.mods)));
-  const tom = q => ['', '#F1F6E3', '#E2ECC7', '#CFE0A0'][Math.min(3, Math.ceil(q / max * 3))];
+  const tom = q => `var(--cg${Math.min(3, Math.ceil(q / max * 3))})`;
   return `<div class="cli-grade"><table class="rank cli-g"><thead><tr><th>Cliente</th>${mods.map(m => `<th class="c" data-tip="${esc(MODULOS[m] || m)}">${m}</th>`).join('')}<th class="d">Total</th></tr></thead><tbody>
     ${R.map(r => `<tr data-filtra="cli|${r.c}" style="cursor:pointer"><td class="nm">${r.c}</td>${mods.map(m => { const q = r.mods[m] || 0;
       return q ? `<td class="c num" style="background:${tom(q)}" data-tip="${r.c} · ${q} atendimento${q > 1 ? 's' : ''} em ${m}">${q}</td>` : '<td class="c vz">·</td>'; }).join('')}<td class="d"><b class="num">${r.n}</b></td></tr>`).join('')}
@@ -1442,12 +1553,95 @@ function cardHTML(a, tipo, t, o = {}) {
 const cardComp = (a, tipo, t) => cardHTML(a, tipo, t);
 /* os três tempos do atendimento parado: total, última mensagem do suporte e última do cliente.
    quem falou por último sai de uma semente do atendimento; a outra mensagem vem um pouco antes */
-function temposInativo(a, t) {
+/* quem falou por último e quando (sai de uma semente do atendimento, então não muda entre atualizações) */
+function ultimasMsgs(a) {
   const r = semente(a.tk * 13 + 5);
   const ult = a.ult || a.ini;
   const antes = Math.max(a.ini + (a.primeira || 0), ult - (2 + r() * 20));
   const cliUltimo = r() < .5;
-  const sup = cliUltimo ? antes : ult, cli = cliUltimo ? ult : antes;
+  return { sup: cliUltimo ? antes : ult, cli: cliUltimo ? ult : antes, cliUltimo };
+}
+/* tempo de espera do atendimento: a espera pela 1ª resposta do analista (depois da triagem do ViCenti)
+   mais a inatividade do analista depois da última mensagem do cliente */
+function esperaDe(a, t = agora()) {
+  if (a.primeira == null) return null;
+  const r = semente(a.tk * 29 + 11);
+  let ocioso;
+  if (a.status === 'inativo') { const u = ultimasMsgs(a); ocioso = u.cliUltimo ? Math.max(0, t - u.cli) : r() * 1.2; }
+  else ocioso = r() < .8 ? 0.2 + r() * 1.6 : 2 + r() * 6;   // o analista costuma responder rápido; às vezes demora
+  return { inicial: a.primeira, ocioso, total: a.primeira + ocioso };
+}
+function mediaEspera(L) { const A = L.filter(a => a.primeira != null); return A.length ? soma(A, a => esperaDe(a).total) / A.length : 0; }
+/* tempo do card: 12'34'' com os segundos menores (acima de 1 hora: 1h05') */
+const minSeg = m => { const s = Math.round(m * 60);
+  if (s >= 3600) return `${Math.floor(s / 3600)}h<small class="seg">${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}'</small>`;
+  return `${Math.floor(s / 60)}'<small class="seg">${String(s % 60).padStart(2, '0')}''</small>`; };
+/* modo escuro: as cores claras das barras viram tom médio da própria cor (o tema automático as tornaria fundo) */
+const temaEscuro = () => document.documentElement.dataset.tema === 'escuro';
+function misturar(a, b, t) {
+  const h = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16));
+  const A = h(a), B = h(b);
+  return '#' + A.map((v, i) => Math.round(v * (1 - t) + B[i] * t).toString(16).padStart(2, '0')).join('');
+}
+const mmss = m => { const s = Math.round(m * 60); if (s >= 3600) return `${Math.floor(s / 3600)}h${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}`; return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+/* lista dos protocolos atendidos; começa do maior para o menor tempo de espera e ordena pelo título da coluna */
+const ORD_ESP = { k: 'total', dir: -1 };
+const COLS_ESP = [
+  ['prot', 'Protocolo', '', x => x.a.prot],
+  ['cli', 'Cliente', '', x => nomeContato(x.a)],
+  ['ana', 'Atendente', '', x => x.a.analista || ''],
+  ['ini', 'Início', 'c', x => x.a.ini],
+  ['inicial', 'Espera pela<br>1ª resposta', 'c', x => x.e.inicial],
+  ['ocioso', 'Inatividade após<br>o cliente', 'c', x => x.e.ocioso],
+  ['total', 'Tempo de espera', 'c', x => x.e.total],
+];
+let DADOS_ESP = null;
+function dadosEspera(L) {
+  const A = L.filter(a => a.primeira != null).map(a => ({ a, e: esperaDe(a) }));
+  return { A, media: A.length ? soma(A, x => x.e.total) / A.length : 0 };
+}
+function cabEspera() {
+  return COLS_ESP.map(([k, t, cls]) => { const on = ORD_ESP.k === k;
+    return `<th class="${cls} ord${on ? ' on' : ''}" data-ord-esp="${k}" aria-sort="${on ? (ORD_ESP.dir > 0 ? 'ascending' : 'descending') : 'none'}"><span class="ord-t"><span>${t}</span><i class="fas ${on ? (ORD_ESP.dir > 0 ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'}"></i></span></th>`; }).join('');
+}
+function linhasEspera() {
+  const { A, media } = DADOS_ESP;
+  const get = COLS_ESP.find(c => c[0] === ORD_ESP.k)[3];
+  const L = A.slice().sort((x, y) => { const p = get(x), q = get(y);
+    const c = typeof p === 'number' ? p - q : String(p).localeCompare(String(q), 'pt-BR');
+    return c * ORD_ESP.dir || y.e.total - x.e.total; });
+  return L.map(({ a, e }) => { const alto = e.total > media * 2 ? 'muito' : e.total > media ? 'acima' : '';
+    return `<tr data-esp-card="${a.id}" style="cursor:pointer"><td><b class="num">${a.prot}</b><small>${a.tela}</small></td>
+      <td><span class="nm">${esc(nomeContato(a))}</span><small>${esc(a.cliente)}</small></td><td>${a.analista}</td>
+      <td class="c num">${hhmm(a.ini)}</td><td class="c num">${mmss(e.inicial)}</td>
+      <td class="c num"${a.status === 'inativo' ? ' data-tip="Atendimento parado: o cliente falou por último e ainda espera resposta"' : ''}>${mmss(e.ocioso)}${a.status === 'inativo' ? ' <i class="fas fa-pause-circle" style="color:#B5641A"></i>' : ''}</td>
+      <td class="c"><span class="esp-v ${alto}"${alto ? ` data-tip="${alto === 'muito' ? 'Mais que o dobro' : 'Acima'} da média do dia"` : ''}>${mmss(e.total)}</span></td></tr>`; }).join('');
+}
+function notaEspera() {
+  const { A, media } = DADOS_ESP; const c = COLS_ESP.find(x => x[0] === ORD_ESP.k);
+  const nome = c[1].replace('<br>', ' ').toLowerCase();
+  const ordem = ['prot', 'cli', 'ana'].includes(c[0]) ? (ORD_ESP.dir > 0 ? 'de A a Z' : 'de Z a A') : c[0] === 'ini' ? (ORD_ESP.dir > 0 ? 'do mais cedo ao mais tarde' : 'do mais tarde ao mais cedo') : (ORD_ESP.dir > 0 ? 'do menor para o maior' : 'do maior para o menor');
+  return `${A.length} protocolos · ${A.filter(x => x.e.total > media).length} acima da média de ${mmss(media)} min · ordenado por ${nome}, ${ordem}`;
+}
+function listaEsperaHTML(L) {
+  ORD_ESP.k = 'total'; ORD_ESP.dir = -1;   // toda vez que a modal abre, começa pelos maiores tempos
+  DADOS_ESP = dadosEspera(L);
+  if (!DADOS_ESP.A.length) return '';
+  return `<div class="esp-lista">
+    <div class="esp-cab"><h4><i class="fas fa-list-ol"></i>Protocolos atendidos hoje</h4><span class="nota">${notaEspera()}</span></div>
+    <div class="esp-rolo"><table class="rank esp-t"><thead><tr>${cabEspera()}</tr></thead><tbody>${linhasEspera()}</tbody></table></div></div>`;
+}
+/* troca a ordem sem redesenhar a modal: o 1º clique numa coluna ordena do maior para o menor (texto de A a Z), o 2º inverte */
+function ordenarEspera(m, k) {
+  if (ORD_ESP.k === k) ORD_ESP.dir *= -1;
+  else { ORD_ESP.k = k; ORD_ESP.dir = ['prot', 'cli', 'ana', 'ini'].includes(k) ? 1 : -1; }
+  m.querySelector('.esp-t thead tr').innerHTML = cabEspera();
+  m.querySelector('.esp-t tbody').innerHTML = linhasEspera();
+  m.querySelector('.esp-cab .nota').textContent = notaEspera();
+  m.querySelector('.esp-rolo').scrollTop = 0;
+}
+function temposInativo(a, t) {
+  const { sup, cli } = ultimasMsgs(a);
   const fino = m => { const s = Math.round(m * 60); const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60), se = s % 60;
     return h ? `${h}h ${String(mi).padStart(2, '0')}m` : `${mi}m ${String(se).padStart(2, '0')}s`; };
   return `<span class="sn lar" data-tip="Última mensagem do suporte às ${hhmm(sup)}"><i class="fas fa-headset"></i>${fino(t - sup)}</span>
@@ -1901,6 +2095,7 @@ RAIZ.addEventListener('click', ev => {
   if (q('#btFiltro')) { E.aberto = !E.aberto; E.drop = null; renderCab(); renderFiltros(); return; }
   if (q('#btAtualizar')) { const b = q('#btAtualizar'); b.classList.add('girando'); setTimeout(() => { b.classList.remove('girando'); render(); aviso('Painel atualizado'); }, 700); return; }
   if (q('[data-trinta]')) { abrirTrinta(); return; }
+  if ((el = q('[data-ver-todos]'))) { abrirRankTodos(el.dataset.verTodos); return; }
   if ((el = q('[data-dia]'))) { abrirDia(el.dataset.dia); return; }
   if ((el = q('[data-info]'))) {
     const k = el.dataset.info; const abrir = !E.info.has(k);
