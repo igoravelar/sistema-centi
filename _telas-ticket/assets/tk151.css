@@ -940,7 +940,7 @@
 .card .l2 .pes i { font-size: 10.5px; color: #8E9A7C; }
 .card .l2 .an { color: var(--v-esc); font-weight: 600; }
 .card .l2 .an i { color: var(--v); }
-.card .duas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 3px; padding-top: 7px; border-top: 1px dashed #D5DACB; }
+.card .duas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 3px; padding-top: 2px; border-top: 1px dashed #D5DACB; }
 .card .duas .pilha { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .card .duas .tit { font-size: 9.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--tx3); }
 .card .duas .nada { font-size: 11.5px; color: var(--tx3); }
@@ -1233,3 +1233,4 @@ body.arrastando-tk .tk-tip { display: none !important; }
 .rank-at { table-layout: auto; }
 .rank-at th { padding-left: 6px; padding-right: 6px; letter-spacing: .03em; }
 .rank-at td { padding-left: 6px; padding-right: 6px; }
+.onda .tx .meta b { display: inline; font-size: inherit; font-weight: 700; }
