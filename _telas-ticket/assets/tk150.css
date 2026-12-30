@@ -21,7 +21,7 @@
   --b-cli: #FFFFFF; --b-cli-bd: #E3E7DB;
   --b-eu: #E9F2D2; --b-eu-bd: #D6E6AE;
   --b-vc: #EEF4FC; --b-vc-bd: #D5E3F6; --vc: #3E7FD0;
-  --nota: #FFF8E1; --nota-bd: #E8C96A; --nota-tx: #8A6508;
+  --nota: #FFF0B8; --nota-bd: #DDB534; --nota-tx: #8A6508;
   --chat-bg: #F7F9F3; --chat-ponto: #E1E5D7;
   --hover: #F3F6EC;
 
@@ -52,7 +52,7 @@ html[data-tema="escuro"] .tk {
   --b-cli: #2A2D25; --b-cli-bd: #3A3D35;
   --b-eu: #2F3B22; --b-eu-bd: #43552B;
   --b-vc: #1F2A38; --b-vc-bd: #2E405A; --vc: #7DB2EE;
-  --nota: #332B16; --nota-bd: #8A7230; --nota-tx: #E4C46A;
+  --nota: #40341A; --nota-bd: #A3852E; --nota-tx: #E4C46A;
   --chat-bg: #1E201B; --chat-ponto: #2C2F27;
   --hover: #2C2F27;
 }
@@ -178,7 +178,7 @@ html.trocando-tema .tk, html.trocando-tema .tk * { transition: background-color 
 .at-card .c1 .esp { flex: 1; }
 .at-card .c2 { display: flex; align-items: center; gap: 5px; padding: 0 4px; color: var(--tx2); font-size: 12px; white-space: nowrap; min-width: 0; }
 .at-card .c2 .ic { color: var(--tx3); font-size: 11px; }
-.at-card .c2 .tl, .at-card .c2 b { font-weight: 700; color: var(--tx); }
+.at-card .c2 .md, .at-card .c2 .tl, .at-card .c2 b { font-weight: 700; color: var(--tx); }
 .at-card .c2 .sep { color: var(--tx3); }
 .at-card .c2 .bt-copiar { font-size: 11px; }
 .at-card .c3 { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
@@ -243,7 +243,7 @@ html[data-tema="escuro"] .at-card .c4 { border-top-color: var(--bd); }
 .tk .bt.bt-quad.on { background: var(--la-s); border-color: var(--la); color: var(--la); }
 .chat-col { max-width: none; margin: 0 auto; padding: 18px 28px 22px; display: flex; flex-direction: column; }
 
-/* triagem do ViCenti, no começo da conversa */
+/* triagem do Vicenti, no começo da conversa */
 .triagem { background: var(--card); border: 1px solid var(--b-vc-bd); border-radius: var(--r); box-shadow: var(--sombra); overflow: hidden; }
 .tri-cab { display: flex; gap: 12px; padding: 14px 16px 12px; }
 .tri-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--b-vc); color: var(--vc); font-size: 17px; flex: 0 0 auto; }
@@ -638,7 +638,7 @@ html[data-tema="escuro"] .grupo-k .cab-g:hover .chev { background: var(--card); 
 .at-card.sel .nome { color: #fff; }
 .at-card.sel .c1 .ent { color: #D6E3B5; }
 .at-card.sel .c2, .at-card.sel .prev, .at-card.sel .prev b, .at-card.sel .prev .tri { color: #E3ECCB; }
-.at-card.sel .c2 .tl, .at-card.sel .c2 b { color: #fff; }
+.at-card.sel .c2 .md, .at-card.sel .c2 .tl, .at-card.sel .c2 b { color: #fff; }
 .at-card.sel .c2 .ic, .at-card.sel .c2 .sep, .at-card.sel .bt-copiar { color: #B7CC86; }
 .at-card.sel .bt-copiar:hover { background: rgba(255,255,255,.14); color: #fff; }
 .at-card.sel .prev .rasc { color: #FFD9A6; }
@@ -715,3 +715,25 @@ button.tr-ic.vc:hover { color: var(--vc); }
 .dir-rec .dir-painel::after { content: ''; display: block; height: 70%; }
 /* retorno do copiar no próprio ícone (a tela não usa janelas de aviso) */
 .tk .copiado, .tk .copiado i { color: var(--v5) !important; }
+
+/* menu do Vicenti: título com a descrição na mesma linha, linha divisória e opções com contorno verde */
+.pop-tit.vc-tit { flex-wrap: nowrap; gap: 6px; margin: -6px -6px 8px; padding: 12px 16px 11px; border-bottom: 1px solid color-mix(in srgb, var(--tx3) 40%, transparent); }
+.pop-tit.vc-tit small { flex-basis: auto; margin-left: auto; padding-left: 18px; white-space: nowrap; }
+.at-pop > button.op-vc { min-width: 340px; margin-top: 6px; padding: 9px 12px; border: 1px solid var(--v4); border-radius: 10px; }
+.at-pop > button.op-vc:hover:not(:disabled) { background: var(--v1); border-color: var(--v); }
+.at-pop > button.op-full .of-t { flex: 1; }
+.at-pop > button.op-full:disabled { cursor: default; border-color: var(--v3); }
+.at-pop > button.op-full.bloq .of-t, .at-pop > button.op-full.bloq > i, .at-pop > button.op-full.aqui .of-t { color: var(--tx3); }
+.at-pop .op-nota { margin: 6px 0 4px; padding: 0 12px; white-space: nowrap; color: var(--tx3); font-size: 11.5px; line-height: 1.4; }
+.full-st { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border: 1px solid; border-radius: 11px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.at-pop > button .full-st i { width: auto; font-size: 10px; color: inherit; }
+.full-st.livre { color: var(--v-esc); border-color: var(--v4); }
+.full-st.aqui { color: var(--vc); border-color: color-mix(in srgb, var(--vc) 40%, transparent); }
+.full-st.bloq { color: var(--tx2); border-color: var(--bd); }
+/* protocolo do card: o ícone de copiar aparece só ao passar o mouse */
+.at-card .c2 .prot-cp { display: inline-flex; align-items: center; gap: 2px; }
+.at-card .c2 .prot-cp .bt-copiar { opacity: 0; transition: opacity .12s; }
+.at-card .c2 .prot-cp:hover .bt-copiar, .at-card .c2 .prot-cp .bt-copiar:focus-visible, .at-card .c2 .prot-cp .bt-copiar.copiado { opacity: 1; }
+/* coluna da direita: o copiar do protocolo aparece só ao passar o mouse no número */
+.at-dados .cp-hover .bt-copiar { opacity: 0; transition: opacity .12s; }
+.at-dados .cp-hover:hover .bt-copiar, .at-dados .cp-hover .bt-copiar:focus-visible, .at-dados .cp-hover .bt-copiar.copiado { opacity: 1; }

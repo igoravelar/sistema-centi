@@ -71,14 +71,16 @@ const CONTATOS = ['Daniel', 'Mariana', 'Rosângela', 'Cláudio', 'Patrícia', 'L
 
 const ANALISTAS = [
   ['ana.ribeiro', 'EQUIPE 01', 'ocupado', .55], ['bruno.teles', 'EQUIPE 01', 'ocupado', .15],
-  ['carla.mendes', 'EQUIPE 02', 'online', .4], ['diego.prado', 'EQUIPE 02', 'ocupado', .1],
+  ['carla.mendes', 'EQUIPE 02', 'online', .4], ['diego.prado', 'EQUIPE 02', 'pausa', .1],
   ['elisa.moura', 'EQUIPE 03', 'ocupado', .5], ['felipe.rocha', 'EQUIPE 03', 'online', .25],
   ['gabriela.nunes', 'EQUIPE 04', 'ocupado', .35], ['hugo.leal', 'EQUIPE 04', 'indisponivel', .05],
   ['iara.campos', 'EQUIPE 05', 'ocupado', .45], ['joao.vidal', 'EQUIPE 05', 'online', .2],
   ['karina.lopes', 'EQUIPE 06', 'ocupado', .3], ['lucas.freire', 'EQUIPE 06', 'indisponivel', .1],
-  ['marcos.brito', 'EQUIPE 03', 'ocupado', .6], ['nadia.souza', 'EQUIPE 02', 'online', .2],
+  ['marcos.brito', 'EQUIPE 03', 'ocupado', .6], ['nadia.souza', 'EQUIPE 02', 'pausa', .2],
 ].map(([u, eq, st, vf]) => ({ u, eq, st, vf }));
 ANALISTAS.forEach((a, i) => { a.desde = AGORA_BASE - (6 + (i * 53) % 170); });
+/* quem está em pausa: o motivo marcado na TK150 e há quanto tempo */
+ANALISTAS.filter(a => a.st === 'pausa').forEach((a, i) => { a.motivo = ['Café', 'Almoço', 'Reunião'][i % 3]; a.desde = AGORA_BASE - (8 + i * 11); });
 const ANA = Object.fromEntries(ANALISTAS.map(a => [a.u, a]));
 const CARTEIRAS = ['EQUIPE 01', 'EQUIPE 02', 'EQUIPE 03', 'EQUIPE 04', 'EQUIPE 05', 'EQUIPE 06'];
 const carteiraDoCliente = t => CARTEIRAS[[...t].reduce((s, c) => s + c.charCodeAt(0), 0) % CARTEIRAS.length];
@@ -99,13 +101,13 @@ const MARCAS = [
   ['PERGUNTA_REPETIDA', 'Pergunta repetida', 'CON', 'leve', 'O analista perguntou algo que o cliente já tinha informado.'],
   ['ONUS_CLIENTE', 'Ônus ao cliente', 'CON', 'leve', 'Pediu ao cliente um trabalho que a Centi poderia fazer.'],
   ['PERGUNTA_IGNORADA', 'Pergunta ignorada', 'CON', 'leve', 'Uma pergunta do cliente ficou sem resposta.'],
-  ['PERGUNTA_IGNORADA_VICENTI', 'Pergunta ignorada pelo ViCenti', 'CON', 'leve', 'Na triagem, o ViCenti deixou uma pergunta sem resposta.'],
+  ['PERGUNTA_IGNORADA_VICENTI', 'Pergunta ignorada pelo Vicenti', 'CON', 'leve', 'Na triagem, o Vicenti deixou uma pergunta sem resposta.'],
   ['DESCOBERTA', 'Descoberta', 'CON', 'positiva', 'O analista encontrou a causa real do problema.'],
   ['PASSO_A_PASSO', 'Passo a passo', 'CON', 'positiva', 'Orientação clara, com tela e caminho completos.'],
   ['BOA_CONDUCAO', 'Boa condução', 'CON', 'positiva', 'Conversa objetiva, cordial e com fechamento confirmado.'],
   ['RETORNO_PROATIVO', 'Retorno proativo', 'CON', 'positiva', 'O analista voltou ao cliente antes de ser cobrado.'],
   ['USAR_VICENTIFULL', 'Usar VicentiFULL', 'SUG', 'critica', 'O VicentiFULL tem base para este caso e não foi acionado.'],
-  ['ATENDIMENTO_EVITAVEL', 'Atendimento evitável', 'SUG', 'atencao', 'O próprio ViCenti poderia ter resolvido sem escalar.'],
+  ['ATENDIMENTO_EVITAVEL', 'Atendimento evitável', 'SUG', 'atencao', 'O próprio Vicenti poderia ter resolvido sem escalar.'],
   ['RESPOSTA_EXISTE', 'Resposta já existia', 'SUG', 'atencao', 'Há artigo ou atendimento anterior com a solução.'],
   ['VICENTIFULL_USADO', 'VicentiFULL usado', 'SUG', 'info', 'O analista acionou o VicentiFULL na triagem.'],
   ['SEM_RESPOSTA_CLIENTE', 'Sem resposta do cliente', 'CLI', 'leve', 'O cliente parou de responder.'],
@@ -172,7 +174,7 @@ function gerar() {
     }
     if (vf) marcas.push('VICENTIFULL_USADO');
     else if (analista && rnd() < .32) marcas.push('USAR_VICENTIFULL');
-    // na fila nenhum analista falou ainda: só ficam as marcas do cliente, do ViCenti e do sistema
+    // na fila nenhum analista falou ainda: só ficam as marcas do cliente, do Vicenti e do sistema
     if (st === 'fila') for (let k = marcas.length - 1; k >= 0; k--) if (!SEM_ANALISTA.includes(marcas[k])) marcas.splice(k, 1);
 
     const humor = pesado(['irritado', 'ansioso', 'neutro', 'satisfeito'], h => ({ irritado: 1.2, ansioso: 2, neutro: 5, satisfeito: st === 'resolvido' ? 3 : 1.2 })[h]);
@@ -188,7 +190,7 @@ function gerar() {
       humor,
       perfil: pesado(['Experiente', 'Intermediário', 'Iniciante'], x => ({ Experiente: 2, 'Intermediário': 3, Iniciante: 2 })[x]),
       recorrente: rnd() < .18,
-      canal: pesado(['ViCenti', 'Telefone', 'E-mail', 'WhatsApp'], x => ({ ViCenti: 82, Telefone: 11, 'E-mail': 4, WhatsApp: 3 })[x]),
+      canal: pesado(['Vicenti', 'Telefone', 'E-mail', 'WhatsApp'], x => ({ Vicenti: 82, Telefone: 11, 'E-mail': 4, WhatsApp: 3 })[x]),
       vf, vfHora: vf ? ini + primeira + 1 + Math.round(rnd() * 6) : null,
       marcas,
       rodadas: (r => st === 'fila' ? 0 : r)(2 + Math.floor(rnd() * 9)),   // rodada = cliente fala e o analista responde
@@ -208,7 +210,7 @@ function urg(a) {
   const t = a.status === 'fila' ? (agora() - a.ini) / 4 : 0;
   return mk + h + t;
 }
-/* intervenção imediata: o ViCenti lê as marcações Técnicas e de Condução e o ânimo do cliente
+/* intervenção imediata: o Vicenti lê as marcações Técnicas e de Condução e o ânimo do cliente
    e separa só os casos muito críticos. Depois que um especialista atua, o caso não volta para cá. */
 function diagCritico(a) {
   if (a.status !== 'andamento' || a.especialista || a.intervido) return null;
@@ -633,7 +635,7 @@ function indicadoresHTML(L) {
     </div>
 
     <div class="cartao c12">
-      <div class="cab-c"><h3><span class="ic az"><i class="fas fa-tags"></i></span>O que o VicentiFULL marcou hoje</h3><span class="esp"></span><span class="nota">clique numa marcação para filtrar todas as abas</span></div>
+      <div class="cab-c"><h3><span class="ic az"><i class="fas fa-tags"></i></span>O que o VicentiFULL marcou hoje</h3><span class="esp"></span><span class="nota">clique numa marcação para ver os atendimentos</span></div>
       ${marcasDiaHTML(L)}
     </div>
   </div>`;
@@ -778,7 +780,9 @@ function rosca(itens, centroN, centroT) {
     <text class="centro-n" x="75" y="80" text-anchor="middle">${centroN}</text><text class="centro-t" x="75" y="97" text-anchor="middle">${centroT}</text></svg>
     <div class="itens">${itens.map(x => `<div class="it${x.k ? ' clic' + (E.stSel === x.k ? ' escolhido' : '') : ''}"${x.k ? ` data-st="${x.k}"` : ''}${x.tip ? ` data-tip="${esc(x.tip)}"` : ''}><i class="qd" style="background:${x.c}"></i>${esc(x.n)}<span class="n num">${x.v}</span><span class="p">${pct(x.v, tot)}%</span></div>`).join('')}</div></div>`;
 }
-const ST_ANA = [{ k: 'online', n: 'Livre', c: '#8FBE2F' }, { k: 'ocupado', n: 'Em atendimento', c: '#E0812C' }, { k: 'indisponivel', n: 'Indisponível', c: '#C9CDBE' }];
+/* status do analista (o que ele marca na TK150): Livre azul, Em atendimento verde, Pausa laranja, Indisponível cinza */
+const ST_ANA = [{ k: 'online', n: 'Livre', c: '#6F9BDB' }, { k: 'ocupado', n: 'Em atendimento', c: '#8FBE2F' }, { k: 'pausa', n: 'Pausa', c: '#E0812C' }, { k: 'indisponivel', n: 'Indisponível', c: '#C9CDBE' }];
+const atende = x => x.st === 'online' || x.st === 'ocupado';   // só quem está livre ou em atendimento recebe casos
 function analistasVisiveis() {
   const F = E.F;
   return ANALISTAS.filter(a => (!F.cart.length || F.cart.includes(a.eq)) && (!F.ana.length || F.ana.includes(a.u)) && (!F.st.length || F.st.includes(a.st)));
@@ -1106,7 +1110,7 @@ function cabRank(tipo) {
     : `<th style="width:38px">#</th><th>Analista</th><th>Equipe</th><th class="c">Acionamentos</th><th class="c">% dos atend.</th><th class="c">Sugerido, não usado</th>`;
 }
 function linhaRank(r, tipo) {
-  const ini = `<tr data-filtra="ana|${r.u}" style="cursor:pointer"><td><span class="pos p${r.pos}">${r.pos}</span></td><td><span class="nm">${r.u}</span></td><td class="eq">${ANA[r.u].eq}</td>`;
+  const ini = `<tr data-filtra="ana|${r.u}" style="cursor:pointer"><td><span class="pos p${r.pos}">${r.pos}</span></td><td class="ana-c"><span class="nm-st"><i class="farol" style="--c:${COR_ST[ANA[r.u].st]}" data-tip="${ST_ANA.find(x => x.k === ANA[r.u].st).n}"></i><span class="nm">${r.u}</span></span></td><td class="eq">${ANA[r.u].eq}</td>`;
   if (tipo === 'at') return ini + `<td class="c num" data-tip="${r.n - r.res} em curso, contando os inativos">${r.n - r.res}</td><td class="c num">${r.res}</td><td class="c"><b class="num">${r.n}</b></td>
     <td class="c num" data-tip="Da abertura do chat ao encerramento, só dos resolvidos">${r.durs.length ? dur(soma(r.durs, x => x) / r.durs.length) : '—'}</td></tr>`;
   return ini + `<td class="c"><b class="num">${r.vf}</b></td><td class="c num">${pct(r.vf, r.n)}%</td>
@@ -1194,8 +1198,81 @@ function marcasDiaHTML(L) {
   return `<div class="mk-grupos">${GRUPOS.map(g => {
     const ms = MARCAS.filter(m => m.g === g.k).map(m => [m, L.filter(a => a.marcas.includes(m.c)).length]).sort((a, b) => b[1] - a[1]);
     const max = Math.max(1, ...ms.map(x => x[1]));
-    return `<div><h4>${g.n}<span>${soma(ms, x => x[1])}</span></h4>${ms.map(([m, q]) => `<div class="linha-mk" data-filtra="mk|${m.c}" data-tip="${esc(m.d)}"><span>${esc(m.n)}</span><span class="tr"><i style="width:${q * 100 / max}%;background:${COR[m.gr]}"></i></span><b class="num">${q}</b></div>`).join('')}</div>`;
+    return `<div><h4>${g.n}<span>${soma(ms, x => x[1])}</span></h4>${ms.map(([m, q]) => `<div class="linha-mk" data-mk-det="${m.c}" role="button" tabindex="0" data-tip="${esc(m.d)}<br><b>Clique para ver os atendimentos</b>"><span>${esc(m.n)}</span><span class="tr"><i style="width:${q * 100 / max}%;background:${COR[m.gr]}"></i></span><b class="num">${q}</b></div>`).join('')}</div>`;
   }).join('')}</div>`;
+}
+/* ---------- modal da marcação: os atendimentos que somaram aquele item, em grade ordenável ---------- */
+const SIT_AT = { fila: 'Na fila', andamento: 'Em andamento', inativo: 'Inativo', resolvido: 'Resolvido' };
+const durAt = a => Math.max(0, (a.status === 'resolvido' ? (a.fim || a.ini) : agora()) - a.ini);
+const ORD_MK = { k: 'ini', dir: -1 };
+const COLS_MK = [
+  ['prot', 'Protocolo', '', a => a.prot],
+  ['cli', 'Cliente', '', a => nomeContato(a)],
+  ['ana', 'Atendente', '', a => a.analista || ''],
+  ['tela', 'Tela', 'c', a => a.tela],
+  ['ini', 'Início', 'c', a => a.ini],
+  ['dur', 'Tempo de<br>atendimento', 'c', a => durAt(a)],
+  ['sit', 'Situação', '', a => SIT_AT[a.status] || ''],
+];
+const TXT_MK = ['prot', 'cli', 'ana', 'tela', 'sit'];
+function cabMarca() {
+  return COLS_MK.map(([k, t, cls]) => { const on = ORD_MK.k === k;
+    return `<th class="${cls} ord${on ? ' on' : ''}" data-ord-mk="${k}" aria-sort="${on ? (ORD_MK.dir > 0 ? 'ascending' : 'descending') : 'none'}"><span class="ord-t"><span>${t}</span><i class="fas ${on ? (ORD_MK.dir > 0 ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'}"></i></span></th>`; }).join('');
+}
+function linhasMarca(A) {
+  const get = COLS_MK.find(c => c[0] === ORD_MK.k)[3];
+  const L = A.slice().sort((x, y) => { const p = get(x), q = get(y);
+    const c = typeof p === 'number' ? p - q : String(p).localeCompare(String(q), 'pt-BR');
+    return c * ORD_MK.dir || y.ini - x.ini; });
+  return L.map(a => `<tr data-esp-card="${a.id}" style="cursor:pointer"><td><b class="num">${a.prot}</b><small>TK ${a.tk}</small></td>
+      <td><span class="nm">${esc(nomeContato(a))}</span><small>${esc(a.cliente)}</small></td>
+      <td>${a.analista ? esc(a.analista) : '<span class="sem-ana">sem analista</span>'}</td>
+      <td class="c"><span class="tag-tela">${a.tela}</span></td>
+      <td class="c num">${hhmm(a.ini)}</td><td class="c num">${dur(durAt(a))}</td>
+      <td><span class="sit-mk ${a.status}">${SIT_AT[a.status] || ''}</span></td></tr>`).join('');
+}
+function notaMarca(A) {
+  const c = COLS_MK.find(x => x[0] === ORD_MK.k); const nome = c[1].replace('<br>', ' ').toLowerCase();
+  const ordem = TXT_MK.includes(c[0]) ? (ORD_MK.dir > 0 ? 'de A a Z' : 'de Z a A') : c[0] === 'ini' ? (ORD_MK.dir > 0 ? 'do mais cedo ao mais tarde' : 'do mais tarde ao mais cedo') : (ORD_MK.dir > 0 ? 'do menor para o maior' : 'do maior para o menor');
+  return `Ordenado por ${nome}, ${ordem} · clique numa linha para abrir o atendimento`;
+}
+function abrirMarca(cod) {
+  const mk = MK[cod]; const g = GRUPOS.find(x => x.k === mk.g);
+  const A = LA.filter(a => a.marcas.includes(cod));
+  ORD_MK.k = 'ini'; ORD_MK.dir = -1;   // começa pelos mais recentes
+  const res = A.filter(a => a.status === 'resolvido').length;
+  const md = A.length ? soma(A, durAt) / A.length : 0;
+  const m = document.createElement('div');
+  m.className = 'tk-modal';
+  m.innerHTML = `<div class="caixa-m trinta mk-det" role="dialog" aria-modal="true" aria-label="${esc(mk.n)}">
+    <div class="topo"><div><h2>${esc(mk.n)}</h2>
+      <div class="meta"><span class="mk-gr">${g.n}</span>${esc(mk.d)}${qtdFiltros() ? ' · <b>com os filtros aplicados</b>' : ''}</div></div>
+      <span class="esp"></span><button class="bt-card contorno" data-mk-filtrar="${cod}"><i class="fas fa-filter"></i>Filtrar todas as abas</button>
+      <button class="fechar" data-fechar-modal title="Fechar"><i class="fas fa-times"></i></button></div>
+    <div class="trinta-corpo">
+      <div class="trinta-kpis">
+        <div><small>Atendimentos</small><b class="num">${A.length}</b></div>
+        <div><small>Resolvidos</small><b class="num">${res}</b><span>${A.length ? pct(res, A.length) + '% do total' : ''}</span></div>
+        <div><small>Analistas envolvidos</small><b class="num">${new Set(A.filter(a => a.analista).map(a => a.analista)).size}</b></div>
+        <div><small>Tempo médio de atendimento</small><b class="num">${A.length ? dur(md) : '—'}</b></div>
+      </div>
+      ${A.length ? `<div class="esp-lista">
+        <div class="esp-cab"><h4><i class="fas fa-list-ul"></i>Atendimentos com esta marcação</h4><span class="nota">${notaMarca(A)}</span></div>
+        <div class="esp-rolo"><table class="rank esp-t mk-t"><thead><tr>${cabMarca()}</tr></thead><tbody>${linhasMarca(A)}</tbody></table></div></div>`
+        : vazio('Nenhum atendimento com esta marcação nos filtros atuais.')}
+    </div></div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', ev => {
+    if (ev.target === m || ev.target.closest('[data-fechar-modal]')) { m.remove(); return; }
+    const o = ev.target.closest('[data-ord-mk]');
+    if (o) { const k = o.dataset.ordMk;
+      if (ORD_MK.k === k) ORD_MK.dir *= -1; else { ORD_MK.k = k; ORD_MK.dir = TXT_MK.includes(k) ? 1 : -1; }
+      m.querySelector('.mk-t thead tr').innerHTML = cabMarca(); m.querySelector('.mk-t tbody').innerHTML = linhasMarca(A);
+      m.querySelector('.esp-cab .nota').textContent = notaMarca(A); m.querySelector('.esp-rolo').scrollTop = 0; return; }
+    const f = ev.target.closest('[data-mk-filtrar]');
+    if (f) { m.remove(); alternar('mk', cod); render(); aviso('Filtro aplicado em todas as abas: <b>' + esc(rotuloValor('mk', cod)) + '</b>', 'fa-filter'); return; }
+    const l = ev.target.closest('[data-esp-card]'); if (l) { m.remove(); abrirModal(l.dataset.espCard); }
+  });
 }
 const vazio = t => `<div style="padding:26px 10px;text-align:center;color:var(--tx3)"><i class="fas fa-inbox" style="font-size:20px;display:block;margin-bottom:8px;opacity:.6"></i>${t}</div>`;
 
@@ -1203,11 +1280,11 @@ const vazio = t => `<div style="padding:26px 10px;text-align:center;color:var(--
 /* o que é cada etapa: aparece ao clicar no "i" da barra de título */
 const ETAPAS = {
   fila: { t: 'Fila de espera', ic: 'fa-hourglass-half', vz: 'Ninguém na fila agora.',
-    info: 'Atendimentos que o ViCenti já triou e escalou e que esperam um analista assumir. Ficam por ordem de chegada, e o tempo muda de cor quando a espera passa de 7 e de 15 minutos. Use Alocar para entregar o caso a um analista, de preferência da carteira do cliente.' },
+    info: 'Atendimentos que o Vicenti já triou e escalou e que esperam um analista assumir. Ficam por ordem de chegada, e o tempo muda de cor quando a espera passa de 7 e de 15 minutos. Use Alocar para entregar o caso a um analista, de preferência da carteira do cliente.' },
   inativos: { t: 'Inativos', ic: 'fa-pause-circle', vz: 'Nenhum atendimento parado.',
     info: 'Atendimentos que já têm analista, mas estão sem nenhuma mensagem há mais de 40 minutos. Pode ser o cliente que deixou de responder ou o analista que não voltou à conversa. Vale conferir e, se for o caso, ATUAR para destravar.' },
-  intervencao: { t: 'Intervenção imediata', ic: 'fa-bolt', vz: 'Nenhum caso crítico agora. O ViCenti traz para cá o que pede um especialista já.',
-    info: 'Casos que o ViCenti diagnosticou como muito críticos ao ler a conversa: marcações graves Técnicas ou de Condução, somadas entre si ou a um cliente irritado. Quem coloca os cards aqui é só o ViCenti. Daqui o caso vai apenas para Atuação especialista: arraste o card ou use ATUAR no detalhamento.' },
+  intervencao: { t: 'Intervenção imediata', ic: 'fa-bolt', vz: 'Nenhum caso crítico agora. O Vicenti traz para cá o que pede um especialista já.',
+    info: 'Casos que o Vicenti diagnosticou como muito críticos ao ler a conversa: marcações graves Técnicas ou de Condução, somadas entre si ou a um cliente irritado. Quem coloca os cards aqui é só o Vicenti. Daqui o caso vai apenas para Atuação especialista: arraste o card ou use ATUAR no detalhamento.' },
   andamento: { t: 'Em andamento', ic: 'fa-comments', vz: 'Nenhum atendimento em andamento.',
     info: 'Conversas ativas entre analista e cliente. A ordem segue a urgência calculada pelo VicentiFULL, que soma as marcações graves, o ânimo do cliente e o tempo. Os primeiros cards são os que mais pedem um especialista; ATUAR coloca você junto com o analista.' },
   especialista: { t: 'Atuação especialista', ic: 'fa-hands-helping', vz: 'Clique em <b>ATUAR</b> num atendimento para entrar junto com o analista.',
@@ -1376,21 +1453,23 @@ function roscaAna(st, tot) {
   return `<svg class="rosca-a" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="${R}" fill="none" stroke="#ECEFE6" stroke-width="20"/>${segs}
     <text class="n" x="70" y="76" text-anchor="middle">${tot}</text><text class="t" x="70" y="93" text-anchor="middle">ATIVOS</text></svg>`;
 }
-const COR_ROSCA = { online: '#8FBE2F', ocupado: '#E0812C', indisponivel: '#A9AE9F' };
+const COR_ROSCA = { online: '#6F9BDB', ocupado: '#8FBE2F', pausa: '#E0812C', indisponivel: '#A9AE9F' };
 function painelAnaHTML(cs) {
   const lista = ANALISTAS.filter(x => cs.includes(x.eq));
   const tot = lista.length;
   const st = ST_ANA.map(s => ({ ...s, cr: COR_ROSCA[s.k], v: lista.filter(x => x.st === s.k).length }));
   const hoje = u => TODOS.filter(x => x.analista === u).length;
   const ativos = u => TODOS.filter(x => x.analista === u && x.status === 'andamento').length;
-  const ordem = { ocupado: 0, online: 1, indisponivel: 2 };
+  const ordem = { ocupado: 0, online: 1, pausa: 2, indisponivel: 3 };
   const linha = x => {
     const h = hoje(x.u), at = ativos(x.u);
     const b = x.st === 'ocupado'
       ? `<span class="bdg oc" data-tip="Em atendimento desde ${hhmm(x.desde)} · ${h} atendimento(s) hoje"><i class="fas fa-headset"></i>${at ? at + (at > 1 ? ' ativos' : ' ativo') : 'em atendimento'} · ${h} hoje</span>`
       : x.st === 'online'
         ? `<span class="bdg ocl" data-tip="Livre desde ${hhmm(x.desde)}, sem atendimento em curso"><i class="far fa-clock"></i>ocioso ${dur(agora() - x.desde)} · ${h} hoje</span>`
-        : `<span class="bdg ind" data-tip="Indisponível desde ${hhmm(x.desde)}"><i class="fas fa-ban"></i>indisponível${h ? ' · ' + h + ' hoje' : ''}</span>`;
+        : x.st === 'pausa'
+          ? `<span class="bdg pa" data-tip="Em pausa (${x.motivo}) desde ${hhmm(x.desde)}"><i class="fas fa-pause-circle"></i>pausa ${dur(agora() - x.desde)}${h ? ' · ' + h + ' hoje' : ''}</span>`
+          : `<span class="bdg ind" data-tip="Indisponível desde ${hhmm(x.desde)}"><i class="fas fa-ban"></i>indisponível${h ? ' · ' + h + ' hoje' : ''}</span>`;
     return `<div class="ana-l"><i class="dot-a" style="--c:${COR_ROSCA[x.st]}"></i><span class="nm">${x.u}</span>${b}</div>`;
   };
   const grupos = cs.map(c => {
@@ -1402,7 +1481,7 @@ function painelAnaHTML(cs) {
 }
 
 /* ---------- Analista: uma coluna por analista, só com o que está em curso com ele ---------- */
-const COR_ST = { online: '#8FBE2F', ocupado: '#E0812C', indisponivel: '#C9CDBE' };
+const COR_ST = { online: '#6F9BDB', ocupado: '#8FBE2F', pausa: '#E0812C', indisponivel: '#C9CDBE' };
 function analistaHTML(L) {
   const t = agora();
   const emCurso = u => L.filter(a => a.analista === u && (a.status === 'andamento' || a.status === 'inativo'));
@@ -1488,8 +1567,8 @@ function cardHTML(a, tipo, t, o = {}) {
   return `<div class="card nv-${a.status}${E.chegou === a.id ? ' chegou' : ''}${dupla ? ' com-esp' : ''}" data-card="${a.id}" title="${esc(P.tit)}">
     ${dupla ? '<div class="topo-esp">' + dupla : ''}
     <div class="c1"><b class="h num">${hhmm(a.ini)}</b><span class="bul">•</span><span class="quem"><b>${esc(nome2)}</b><span class="sep">·</span>${a.cliente}</span></div>${dupla ? '</div>' : ''}
-    ${o.motivo ? `<div class="diag-vc" data-tip="Diagnóstico do ViCenti ao ler a conversa"><i class="fas fa-bolt"></i><span>${esc(o.motivo)}</span></div>` : ''}
-    <div class="c2"><span class="ic" data-tip="Tela do atendimento">${IC_C2.tela}</span><span class="tela">${a.tela}</span><span class="sep">·</span><span class="ic" data-tip="Protocolo">${IC_C2.prot}</span><span class="prot num">${a.prot}</span><button class="copiar" data-copiar="${a.prot}" data-tip="Copiar o protocolo"><i class="far fa-copy"></i></button><span class="bul">•</span><span class="an" data-tip="${a.analista ? 'Analista' : 'Nenhum analista entrou na conversa'}"><span class="ic">${IC_C2.an}</span>${a.analista ? nomeDe(a.analista) : 'só ViCenti'}</span></div>
+    ${o.motivo ? `<div class="diag-vc" data-tip="Diagnóstico do Vicenti ao ler a conversa"><i class="fas fa-bolt"></i><span>${esc(o.motivo)}</span></div>` : ''}
+    <div class="c2"><span class="ic" data-tip="Tela do atendimento">${IC_C2.tela}</span><span class="tela">${a.tela}</span><span class="sep">·</span><span class="ic" data-tip="Protocolo">${IC_C2.prot}</span><span class="prot num">${a.prot}</span><button class="copiar" data-copiar="${a.prot}" data-tip="Copiar o protocolo"><i class="far fa-copy"></i></button><span class="bul">•</span><span class="an" data-tip="${a.analista ? 'Analista' : 'Nenhum analista entrou na conversa'}"><span class="ic">${IC_C2.an}</span>${a.analista ? nomeDe(a.analista) : 'só Vicenti'}</span></div>
     ${sinais ? `<div class="c3">${sinais}</div>` : ''}
     ${colunas}
     ${o.acao ? `<div class="acoes-c">${rodapeT ? `<div class="tempos-c">${a.status === 'fila' ? tempoSn : temposInativo(a, t)}</div>` : ''}${o.acao === 'alocar'
@@ -1508,7 +1587,7 @@ function ultimasMsgs(a) {
   const cliUltimo = r() < .5;
   return { sup: cliUltimo ? antes : ult, cli: cliUltimo ? ult : antes, cliUltimo };
 }
-/* tempo de espera do atendimento: a espera pela 1ª resposta do analista (depois da triagem do ViCenti)
+/* tempo de espera do atendimento: a espera pela 1ª resposta do analista (depois da triagem do Vicenti)
    mais a inatividade do analista depois da última mensagem do cliente */
 function esperaDe(a, t = agora()) {
   if (a.primeira == null) return null;
@@ -1596,7 +1675,7 @@ function temposInativo(a, t) {
 }
 function menuAlocHTML(a, modo) {
   const carga = u => TODOS.filter(x => x.analista === u && x.status === 'andamento').length;
-  const lista = ANALISTAS.filter(x => x.st !== 'indisponivel' && x.u !== a.analista).sort((x, y) => (y.eq === a.carteira) - (x.eq === a.carteira) || carga(x.u) - carga(y.u));
+  const lista = ANALISTAS.filter(x => atende(x) && x.u !== a.analista).sort((x, y) => (y.eq === a.carteira) - (x.eq === a.carteira) || carga(x.u) - carga(y.u));
   return `<div class="menu-aloc" data-pop><div class="t">${modo === 'transf' ? 'Transferir de ' + a.analista + ' para' : 'Alocar para'} · ${a.carteira} primeiro</div>
     ${lista.map(x => `<button data-para="${a.id}|${x.u}"><span class="avatar p">${iniciais(x.u)}</span>${x.u}<small>${carga(x.u)} em curso</small></button>`).join('')}</div>`;
 }
@@ -1610,7 +1689,7 @@ const LARG_PADRAO = { e: 340, d: 390 };
 const LIM = { e: [280, 480], d: [300, 520] };   // as colunas das pontas têm limite; a do meio fica com o resto
 const horaEsp = a => Math.min(agora(), Math.max(a.ini + (a.primeira || 0) + .5, Math.min(agora() - 1, a.ini + (a.primeira || 0) + 14)));
 const nomeDe = u => u ? u.split('.')[0].replace(/^./, c => c.toUpperCase()) : '';
-const ESPERA = { tri: 'triagem do ViCenti', conv: 'conversa andando', agcli: 'esperando o cliente', esp15: 'cliente esperando 15–30 min', esp30: 'cliente esperando mais de 30 min' };
+const ESPERA = { tri: 'triagem do Vicenti', conv: 'conversa andando', agcli: 'esperando o cliente', esp15: 'cliente esperando 15–30 min', esp30: 'cliente esperando mais de 30 min' };
 
 /* o dia do atendimento: faixas de tempo + números de espera */
 function diaDoAtendimento(a, r) {
@@ -1641,7 +1720,7 @@ function diaDoAtendimento(a, r) {
 function conversaDe(a, r) {
   const p = PROB[a.prob]; const fimT = a.fim || agora(); const L = [];
   const msg = (t, q, txt, extra) => L.push({ t, q, txt, ...extra });
-  // triagem do ViCenti: começa recolhida na conversa
+  // triagem do Vicenti: começa recolhida na conversa
   const tri = { tri: true };
   msg(a.ini, 'c', pick2(r, ['Boa tarde, preciso de ajuda', 'Oi, bom dia', 'Olá, estou com um problema no sistema']), tri);
   msg(a.ini, 'v', `Oi! Sou o Vicenti, agente de IA da Centi. Faço umas perguntas rápidas pra entender seu caso e já te conecto com o analista certo, sem você precisar repetir tudo depois. O que você precisa fazer e em qual tela?`, tri);
@@ -1771,16 +1850,16 @@ function abrirModal(id) {
     ${grupo('Como atender', 'IA, pelas mensagens', 'ia', P.ia)}${grupo('Uso do sistema', 'dados · 30 dias', 'dado', P.uso)}${grupo('No suporte', 'dados · 90 dias', 'dado', P.sup)}`;
 
   /* ---- conversa ---- */
-  const quem = m => m.q === 'c' ? a.contato : m.q === 'v' ? 'ViCenti' : a.analista;
+  const quem = m => m.q === 'c' ? a.contato : m.q === 'v' ? 'Vicenti' : a.analista;
   const nTri = C.filter(m => m.tri).length;
-  const conversa = (nTri ? `<div class="msg sis tri-bt" data-tri data-txt=""><span class="hora">${hhmm(a.ini)}</span><span class="pino"><i class="fas fa-robot"></i></span><span class="txt">Triagem do ViCenti · ${nTri} mensagens<i class="fas fa-caret-right seta"></i></span></div>` : '') + agruparTri(C, m => m.q === 'sis'
+  const conversa = (nTri ? `<div class="msg sis tri-bt" data-tri data-txt=""><span class="hora">${hhmm(a.ini)}</span><span class="pino"><i class="fas fa-robot"></i></span><span class="txt">Triagem do Vicenti · ${nTri} mensagens<i class="fas fa-caret-right seta"></i></span></div>` : '') + agruparTri(C, m => m.q === 'sis'
       ? `<div class="msg sis${m.tk ? ' tkab' : ''}${m.vf ? ' vf' : ''}${m.esp ? ' esp' : ''}" data-txt="${esc(m.txt.toLowerCase())}"><span class="hora">${hhmm(m.t)}</span><span class="pino"><i class="fas ${m.ic}"></i></span><span class="txt">${esc(m.txt)}</span></div>`
       : m.q === 'mk'
       ? `<div class="msg nt" data-txt="${esc((MK[m.mk].n + ' ' + m.txt).toLowerCase())}"><span class="hora"></span><span class="pino"></span><div class="nota ${MK[m.mk].gr}"><span class="sinal ${MK[m.mk].gr}">${esc(MK[m.mk].n)}</span><span>${hhmm(m.t)} · ${esc(m.txt)}</span></div></div>`
       : `<div class="msg ${m.q}${m.tri ? ' tri' : ''}" data-txt="${esc(m.txt.toLowerCase())}"><span class="hora">${hhmm(m.t)}<small>${quem(m)}</small></span><span class="pino"></span><div class="balao">${esc(m.txt)}</div></div>`);
 
   /* ---- resumo do atendimento ---- */
-  const feito = a.status === 'fila' ? 'Ainda sem analista: o ViCenti coletou o contexto e a tela.' : a.status === 'resolvido' ? `${a.analista} indicou o caminho na ${p.tela} e acompanhou até o cliente confirmar.` : `${a.analista} está reproduzindo o cenário na ${p.tela} com o cliente.`;
+  const feito = a.status === 'fila' ? 'Ainda sem analista: o Vicenti coletou o contexto e a tela.' : a.status === 'resolvido' ? `${a.analista} indicou o caminho na ${p.tela} e acompanhou até o cliente confirmar.` : `${a.analista} está reproduzindo o cenário na ${p.tela} com o cliente.`;
   const ficou = a.status === 'resolvido' ? 'Resolvido e confirmado pelo cliente.' : a.status === 'inativo' ? 'Aguardando retorno: a conversa parou sem conclusão.' : a.status === 'fila' ? 'Na fila, aguardando um analista.' : 'Em andamento.';
   const pior = a.marcas.filter(k => ['critica', 'atencao'].includes(MK[k].gr)).sort((x, y) => PESO[MK[y].gr] - PESO[MK[x].gr])[0];
   const interv = a.especialista ? `${a.especialista === EU ? 'Você está' : a.especialista + ' está'} atuando com ${a.analista} desde ${hhmm(horaEsp(a))}.`
@@ -1964,15 +2043,15 @@ const etapaCaixa = cx => ETAPA_CX.find(k => cx.classList.contains(k));
 /* o que pode ir para onde: nada volta para a fila; sem analista, só Em andamento ou Atuação (aloca antes) */
 function podeSoltar(a, k) {
   const de = etapaDe(a);
-  if (k === de || k === 'fila' || k === 'intervencao') return false;   // só o ViCenti coloca na Intervenção imediata
+  if (k === de || k === 'fila' || k === 'intervencao') return false;   // só o Vicenti coloca na Intervenção imediata
   if (de === 'intervencao') return k === 'especialista';                 // de lá, só para a atuação do especialista
   if (E.aba === 'geral' && de === 'inativos' && k === 'andamento') return false;   // os parados já estão em Em andamento
   if (!a.analista) return k === 'andamento' || k === 'especialista';
   return true;
 }
 function analistaLivre(a) {
-  const st = x => ({ online: 0, ocupado: 1, indisponivel: 2 })[x.st];
-  const cand = ANALISTAS.filter(x => x.st !== 'indisponivel').sort((x, y) => (y.eq === a.carteira) - (x.eq === a.carteira) || st(x) - st(y));
+  const st = x => ({ online: 0, ocupado: 1 })[x.st];
+  const cand = ANALISTAS.filter(atende).sort((x, y) => (y.eq === a.carteira) - (x.eq === a.carteira) || st(x) - st(y));
   return (cand[0] || ANALISTAS[0]).u;
 }
 function moverPara(a, k) {
@@ -2090,6 +2169,7 @@ RAIZ.addEventListener('click', ev => {
   if ((el = q('[data-drop]'))) { const k = el.dataset.drop; E.drop = E.drop === k ? null : k; E.busca = ''; renderFiltros(); return; }
   if ((el = q('[data-rm]'))) { const [k, v] = el.dataset.rm.split('|'); if (k === 'per') E.F.per = { ...PER_PADRAO }; else E.F[k] = E.F[k].filter(x => x !== v); render(); return; }
   if (q('[data-limpar]')) { E.F = FILTRO_VAZIO(); render(); return; }
+  if ((el = q('[data-mk-det]'))) { abrirMarca(el.dataset.mkDet); return; }
   if ((el = q('[data-filtra]'))) { const [k, v] = el.dataset.filtra.split('|'); alternar(k, v); render(); aviso('Filtro aplicado em todas as abas: <b>' + esc(rotuloValor(k, v)) + '</b>', 'fa-filter'); return; }
 
   if ((el = q('[data-atuar]'))) { atuar(el.dataset.atuar); return; }

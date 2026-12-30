@@ -362,7 +362,11 @@
 .onda .clis span { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #fff; border: 1px solid var(--bd); color: var(--tx2); }
 
 /* marcações do dia (resumo por grupo) */
-.mk-grupos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.mk-grupos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+/* linha cinza vertical entre os tipos, com respiro dos dois lados */
+.mk-grupos > div { padding: 0 28px; border-left: 1px solid var(--bd); }
+.mk-grupos > div:first-child { padding-left: 0; border-left: 0; }
+.mk-grupos > div:last-child { padding-right: 0; }
 .mk-grupos h4 { margin: 0 0 10px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--tx2); display: flex; justify-content: space-between; }
 .mk-grupos .linha-mk { display: grid; grid-template-columns: 1fr 70px 24px; gap: 8px; align-items: center; font-size: 12px; padding: 4px 0; cursor: pointer; }
 .mk-grupos .linha-mk:hover { color: var(--v-esc); }
@@ -940,7 +944,7 @@
 .card .duas .tg.risc::before { background: #D5D7DA; box-shadow: none; }
 .card.nv-resolvido { background: #FCFCFA; }
 
-/* triagem do ViCenti recolhida no início da conversa */
+/* triagem do Vicenti recolhida no início da conversa */
 .tri-g { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s ease; }
 .conversa-d.tri-on .tri-g { grid-template-rows: 1fr; }
 .tri-g > .tri-in { min-height: 0; overflow: hidden; }
@@ -1106,9 +1110,10 @@ body.arrastando-tk .tk-tip { display: none !important; }
 .ana-l .nm { flex: 1; min-width: 0; font-weight: 600; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ana-l .bdg { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border: 1px solid; border-radius: 11px; font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
 .ana-l .bdg i { font-size: 10px; }
-.bdg.oc { color: #B8621B; background: #FCF1E6; border-color: #F2D3B3; }
+.bdg.oc { color: #5C7A1E; background: #F2F7E6; border-color: #D3E3B0; }
 .bdg.ocl { color: #B23A28; background: #FBECE9; border-color: #F1C9C1; }
 .bdg.ind { color: #6B745C; background: #F1F3EC; border-color: #DCE0D4; }
+.bdg.pa { color: #B8621B; background: #FCF1E6; border-color: #F2D3B3; }
 /* botões do card (Alocar na fila, Transferir em andamento) */
 .card .acoes-c { display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px; padding-top: 9px; border-top: 1px solid #DCE0D4; }
 .bt-card.contorno { border-color: var(--v); color: var(--v-esc); }
@@ -1333,9 +1338,28 @@ html[data-tema="escuro"] .g-kpi.ruim { border-color: #5C302A; background: #301F1
 .legenda.corrida .lg-it { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; cursor: default; }
 .legenda.corrida .lg-it b { padding-left: 22px; font-size: 15px; font-weight: 800; color: var(--tx); line-height: 1.1; }
 .legenda.corrida .lg-it b small { font-size: 11px; font-weight: 500; color: var(--tx3); }
-/* Intervenção imediata (aba Especialista): a coluna que o ViCenti preenche com os casos críticos */
+/* Intervenção imediata (aba Especialista): a coluna que o Vicenti preenche com os casos críticos */
 .kanban.k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .caixa.intervencao { flex: 1; --ic: var(--ve); }
 .card .diag-vc { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0 2px; padding: 5px 8px; border-radius: 7px; background: var(--ve-s); color: var(--ve); font-size: 11.5px; font-weight: 600; line-height: 1.35; }
 .card .diag-vc i { font-size: 10px; margin-top: 2px; }
 .card .diag-vc span::first-letter { text-transform: uppercase; }
+
+/* modal da marcação do VicentiFULL */
+.tk-modal .mk-det .topo { align-items: center; }
+.tk-modal .mk-det .topo .bt-card { display: inline-flex; align-items: center; gap: 6px; }
+.mk-det .mk-gr { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; background: #EEF3FB; color: #3F68A8; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.mk-det .esp-rolo { max-height: 420px; }
+.mk-t .sem-ana { color: var(--tx3); font-style: italic; }
+.mk-t .sit-mk { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border: 1px solid; border-radius: 11px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.sit-mk.resolvido { color: #5C7A1E; background: #F2F7E6; border-color: #D3E3B0; }
+.sit-mk.andamento { color: #3F68A8; background: #EEF3FB; border-color: #C9D8F0; }
+.sit-mk.inativo { color: #B8621B; background: #FCF1E6; border-color: #F2D3B3; }
+.sit-mk.fila { color: #6B745C; background: #F1F3EC; border-color: #DCE0D4; }
+.mk-t tbody tr:hover td { background: #F7F9F2; }
+/* rankings: farol do status do analista à esquerda do nome */
+.rank-at td.ana-c { white-space: nowrap; }
+/* quando o card fica estreito, os títulos de duas palavras quebram em duas linhas em vez de cortar a tabela */
+.rank-at th { white-space: normal; vertical-align: bottom; line-height: 1.3; }
+.rank-at .nm-st { display: inline-flex; align-items: center; gap: 9px; }
+.rank-at .farol { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); flex-shrink: 0; }

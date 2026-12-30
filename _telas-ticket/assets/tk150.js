@@ -2,7 +2,7 @@
    TK150 · Tela de Atendimento (protótipo)
    A tela de trabalho do analista: à esquerda os atendimentos dele e os disponíveis
    da carteira, no centro o chat (a maior área), à direita o cliente e o atendimento.
-   O ViCenti aparece em três lugares: a triagem no começo da conversa, a sugestão de
+   O Vicenti aparece em três lugares: a triagem no começo da conversa, a sugestão de
    resposta no campo de texto e o resumo estruturado na coluna da direita.
    Dados fictícios. O relógio começa às 14:35 e anda de verdade, para os tempos de
    espera mudarem na tela; alguns clientes respondem sozinhos durante a demonstração.
@@ -53,8 +53,8 @@ function printSVG(tela = 'FP001', destaque = 2) {
 }
 
 /* --------------------------------- dados --------------------------------- */
-/* mensagens: de = c (cliente), a (analista), v (ViCenti para o cliente), n (nota interna),
-   vp (ViCenti só para o analista), e (evento) */
+/* mensagens: de = c (cliente), a (analista), v (Vicenti para o cliente), n (nota interna),
+   vp (Vicenti só para o analista), e (evento) */
 const M = (de, t, tx, x = {}) => Object.assign({ de, s: seg(t), tx }, x);
 
 const CONVERSAS = [
@@ -66,7 +66,7 @@ const CONVERSAS = [
     perfil: 'Intermediário', humor: 'Ansioso', recorrente: 3, nao: 1,
     triResumo: 'Ao fechar a competência de dezembro no eSocial, os pagamentos aparecem como "aguardando envio" e não entram no S-1210.',
     tri: [
-      ['v', '11:02', 'Oi, Ademir! Sou o ViCenti, agente de IA da Centi. Me conta o que está acontecendo?'],
+      ['v', '11:02', 'Oi, Ademir! Sou o Vicenti, agente de IA da Centi. Me conta o que está acontecendo?'],
       ['c', '11:03', 'Estou fechando a competência mensal no eSocial e aparece a mensagem 589, pedindo para informar pagamento.'],
       ['v', '11:03', 'Entendi. Em qual tela você está? E os pagamentos aparecem com qual situação?'],
       ['c', '11:04', 'PC027. Aparecem como aguardando envio.'],
@@ -74,7 +74,7 @@ const CONVERSAS = [
     ],
     msgs: [
       M('e', '11:06', 'Você assumiu o atendimento'),
-      M('a', '11:06', 'Olá, Ademir! Sou a Carla, do suporte Centi. Já li o que você conversou com o ViCenti. Você gerou a remessa bancária desses pagamentos?'),
+      M('a', '11:06', 'Olá, Ademir! Sou a Carla, do suporte Centi. Já li o que você conversou com o Vicenti. Você gerou a remessa bancária desses pagamentos?'),
       M('c', '11:12', 'Não gerei. Precisa?'),
       M('a', '11:25', 'Nesse caso, deve sempre gerar remessa bancária para eles, só para aparecerem os S-1210 para envio.'),
       M('c', '11:26', 'Qual tela mesmo que gero?'),
@@ -109,7 +109,7 @@ const CONVERSAS = [
     perfil: 'Experiente', humor: 'Tranquilo', recorrente: 0, agradeceu: true,
     triResumo: 'Precisa vincular a modalidade "Alteração" a um cargo para registrar a mudança de jornada dos servidores.',
     tri: [
-      ['v', '09:48', 'Oi, Dalva! Sou o ViCenti. Em que posso ajudar?'],
+      ['v', '09:48', 'Oi, Dalva! Sou o Vicenti. Em que posso ajudar?'],
       ['c', '09:49', 'Preciso alterar a jornada de 3 servidores, mas a modalidade Alteração não aparece no cargo.'],
       ['v', '09:50', 'Entendi, é na FP001. Vou te conectar com um analista da Equipe 03.'],
     ],
@@ -140,7 +140,7 @@ const CONVERSAS = [
     perfil: 'Iniciante', humor: 'Irritada', recorrente: 1, nao: 2,
     triResumo: 'As guias DAM de ISS emitidas hoje saem com vencimento em 2025. Contribuintes estão reclamando no balcão.',
     tri: [
-      ['v', '13:58', 'Oi, Marcia! Sou o ViCenti. Me conta o que aconteceu?'],
+      ['v', '13:58', 'Oi, Marcia! Sou o Vicenti. Me conta o que aconteceu?'],
       ['c', '13:59', 'As guias estão saindo com vencimento errado!! Os contribuintes estão reclamando aqui no balcão.'],
       ['v', '14:00', 'Sinto muito pelo transtorno. Qual tela e qual tributo?'],
       ['c', '14:00', 'AR044, ISS.'],
@@ -171,7 +171,7 @@ const CONVERSAS = [
     perfil: 'Experiente', humor: 'Tranquilo', recorrente: 0,
     triResumo: 'O arquivo do Colare do mês 11 é gerado sem o bloco de empenhos.',
     tri: [
-      ['v', '13:20', 'Oi, Tiago! Sou o ViCenti. Como posso ajudar?'],
+      ['v', '13:20', 'Oi, Tiago! Sou o Vicenti. Como posso ajudar?'],
       ['c', '13:21', 'O JSON do Colare de novembro está saindo sem os empenhos.'],
       ['v', '13:22', 'Vou te conectar com um analista da Equipe 03.'],
     ],
@@ -181,7 +181,7 @@ const CONVERSAS = [
       M('c', '13:40', 'Estão sim.'),
       M('a', '14:12', 'Encontrei: faltava o parâmetro de exportação de empenhos na PC001 > Configurações. Marca a opção "Incluir empenhos" e gera de novo, por favor?'),
     ],
-    sug: 'Tiago, conseguiu gerar o arquivo de novo? Se não tiver retorno, vou encerrar este atendimento, mas é só chamar o ViCenti que ele te conecta de novo.',
+    sug: 'Tiago, conseguiu gerar o arquivo de novo? Se não tiver retorno, vou encerrar este atendimento, mas é só chamar o Vicenti que ele te conecta de novo.',
     resp: ['Gerei e agora vieram os empenhos. Valeu!'],
     resumo: {
       prob: 'O JSON do Colare de novembro é gerado sem o bloco de empenhos.',
@@ -200,7 +200,7 @@ const CONVERSAS = [
     perfil: 'Intermediário', humor: 'Tranquilo', recorrente: 2,
     triResumo: 'O empenho 1.204 não liquida e mostra "saldo de dotação insuficiente", mas a dotação tem saldo.',
     tri: [
-      ['v', '13:45', 'Oi, Zilma! Sou o ViCenti. Me conta o que está acontecendo?'],
+      ['v', '13:45', 'Oi, Zilma! Sou o Vicenti. Me conta o que está acontecendo?'],
       ['c', '13:46', 'O empenho 1204 não liquida. Diz que o saldo da dotação é insuficiente, mas tem saldo.'],
       ['v', '13:47', 'Já te conecto com um analista da Equipe 03.'],
     ],
@@ -227,9 +227,9 @@ const CONVERSAS = [
     email: 'rh@itaberai.go.gov.br', tel: '(62) 3375-4410', mod: 'FP', modNome: 'Folha de Pagamento', tela: 'FP017', telaNome: 'eSocial', prot: '2026126262', ticket: '2026126262',
     assunto: 'Evento S-1200 rejeitado por duplicidade no eSocial', ini: '14:31', perfil: 'Intermediário', humor: 'Tranquila', recorrente: 0,
     triResumo: 'O S-1200 de dezembro de 12 servidores volta com o erro de duplicidade.',
-    tri: [['v', '14:31', 'Oi, Rosana! Sou o ViCenti. Em que posso ajudar?'], ['c', '14:31', 'O S-1200 de dezembro está voltando como duplicado para 12 servidores.'], ['v', '14:32', 'Vou te conectar com um analista. Aguarde só um instante.']],
+    tri: [['v', '14:31', 'Oi, Rosana! Sou o Vicenti. Em que posso ajudar?'], ['c', '14:31', 'O S-1200 de dezembro está voltando como duplicado para 12 servidores.'], ['v', '14:32', 'Vou te conectar com um analista. Aguarde só um instante.']],
     msgs: [], sug: 'Olá, Rosana! Sou a Carla. Esse erro costuma acontecer quando o S-1200 já foi enviado e não foi retificado. Você enviou esses eventos antes?',
-    resumo: { prob: 'S-1200 de dezembro rejeitado por duplicidade para 12 servidores.', feito: 'ViCenti coletou a tela e o evento.', prox: 'Verificar se houve envio anterior e orientar a retificação.' },
+    resumo: { prob: 'S-1200 de dezembro rejeitado por duplicidade para 12 servidores.', feito: 'Vicenti coletou a tela e o evento.', prox: 'Verificar se houve envio anterior e orientar a retificação.' },
     classe: 'Investigação', hist: [], artigos: [{ t: 'Retificar eventos periódicos do eSocial', tela: 'FP017' }],
   },
   {
@@ -237,9 +237,9 @@ const CONVERSAS = [
     email: 'compras@camaragoiatuba.go.gov.br', tel: '(64) 3495-2280', mod: 'CM', modNome: 'Compras e Contratos', tela: 'CM033', telaNome: 'Contratos', prot: '2026126265', ticket: '2026126265',
     assunto: 'Aditivo de contrato não aparece no portal da transparência', ini: '14:33', perfil: 'Experiente', humor: 'Tranquilo', recorrente: 1,
     triResumo: 'O 2º aditivo do contrato 45/2026 foi cadastrado, mas não aparece no portal.',
-    tri: [['v', '14:33', 'Oi, João Pedro! Sou o ViCenti. Como posso ajudar?'], ['c', '14:33', 'Cadastrei o aditivo do contrato 45/2026 e ele não aparece no portal da transparência.'], ['v', '14:34', 'Vou te conectar com um analista.']],
+    tri: [['v', '14:33', 'Oi, João Pedro! Sou o Vicenti. Como posso ajudar?'], ['c', '14:33', 'Cadastrei o aditivo do contrato 45/2026 e ele não aparece no portal da transparência.'], ['v', '14:34', 'Vou te conectar com um analista.']],
     msgs: [], sug: 'Olá, João Pedro! Sou a Carla. O aditivo já está com a situação "Publicado" na CM033?',
-    resumo: { prob: 'Aditivo do contrato 45/2026 não aparece no portal da transparência.', feito: 'ViCenti coletou o contrato e a tela.', prox: 'Conferir a situação de publicação do aditivo.' },
+    resumo: { prob: 'Aditivo do contrato 45/2026 não aparece no portal da transparência.', feito: 'Vicenti coletou o contrato e a tela.', prox: 'Conferir a situação de publicação do aditivo.' },
     classe: 'Orientação', hist: [{ d: '20/12', tx: 'Cadastro de lote com cota para ME/EPP', st: 'Resolvido', an: 'kamilla.pereira' }], artigos: [{ t: 'Publicar aditivos no portal da transparência', tela: 'CM033' }],
   },
   {
@@ -247,9 +247,9 @@ const CONVERSAS = [
     email: 'contabil@ceres.go.gov.br', tel: '(62) 3323-1560', mod: 'PC', modNome: 'Prestação de Contas', tela: 'PC030', telaNome: 'SICONFI', prot: '2026126258', ticket: '2026126258',
     assunto: 'Matriz de saldos contábeis rejeitada no SICONFI', ini: '14:26', perfil: 'Experiente', humor: 'Ansiosa', recorrente: 4,
     triResumo: 'A MSC de novembro foi rejeitada no SICONFI. O prazo termina hoje.',
-    tri: [['v', '14:26', 'Oi, Luciana! Sou o ViCenti. Em que posso ajudar?'], ['c', '14:26', 'A MSC de novembro foi rejeitada no SICONFI e o prazo é hoje!'], ['v', '14:27', 'Entendi a urgência. Vou te conectar com um analista agora.']],
+    tri: [['v', '14:26', 'Oi, Luciana! Sou o Vicenti. Em que posso ajudar?'], ['c', '14:26', 'A MSC de novembro foi rejeitada no SICONFI e o prazo é hoje!'], ['v', '14:27', 'Entendi a urgência. Vou te conectar com um analista agora.']],
     msgs: [], sug: 'Olá, Luciana! Sou a Carla e já estou vendo o seu caso. Qual é a mensagem de rejeição que o SICONFI mostra?',
-    resumo: { prob: 'MSC de novembro rejeitada no SICONFI; prazo termina hoje.', feito: 'ViCenti coletou a tela e o mês.', prox: 'Pegar a mensagem de rejeição e conferir as contas na PC030.' },
+    resumo: { prob: 'MSC de novembro rejeitada no SICONFI; prazo termina hoje.', feito: 'Vicenti coletou a tela e o mês.', prox: 'Pegar a mensagem de rejeição e conferir as contas na PC030.' },
     classe: 'Investigação', hist: [{ d: '28/12', tx: 'MSC de outubro com conta sem natureza', st: 'Resolvido', an: 'ana.ribeiro' }], artigos: [{ t: 'Rejeições comuns da MSC no SICONFI', tela: 'PC030' }],
   },
   {
@@ -257,9 +257,9 @@ const CONVERSAS = [
     email: 'fms@jatai.go.gov.br', tel: '(64) 3632-8800', mod: 'CO', modNome: 'Contabilidade', tela: 'CO101', telaNome: 'Balancete', prot: '2026126267', ticket: '2026126267',
     assunto: 'Balancete de dezembro não fecha com o razão', ini: '14:34', perfil: 'Intermediário', humor: 'Tranquilo', recorrente: 0,
     triResumo: 'Diferença de R$ 1.240,00 entre o balancete e o razão da conta 1.1.1.',
-    tri: [['v', '14:34', 'Oi, Eduardo! Sou o ViCenti. Como posso ajudar?'], ['c', '14:34', 'O balancete de dezembro tem uma diferença de 1.240 reais com o razão.'], ['v', '14:34', 'Vou te conectar com um analista.']],
+    tri: [['v', '14:34', 'Oi, Eduardo! Sou o Vicenti. Como posso ajudar?'], ['c', '14:34', 'O balancete de dezembro tem uma diferença de 1.240 reais com o razão.'], ['v', '14:34', 'Vou te conectar com um analista.']],
     msgs: [], sug: 'Olá, Eduardo! Sou a Carla. A diferença aparece em qual conta?',
-    resumo: { prob: 'Diferença de R$ 1.240,00 entre balancete e razão em dezembro.', feito: 'ViCenti coletou a tela e o valor.', prox: 'Identificar a conta e os lançamentos do dia.' },
+    resumo: { prob: 'Diferença de R$ 1.240,00 entre balancete e razão em dezembro.', feito: 'Vicenti coletou a tela e o valor.', prox: 'Identificar a conta e os lançamentos do dia.' },
     classe: 'Investigação', hist: [], artigos: [{ t: 'Conferência entre balancete e razão', tela: 'CO101' }],
   },
 ];
@@ -271,7 +271,7 @@ const NOVO_NA_FILA = {
   assunto: 'Reprocessar o lançamento do IPTU 2027', perfil: 'Experiente', humor: 'Tranquilo', recorrente: 0,
   triResumo: 'Precisa reprocessar o lançamento do IPTU 2027 depois de corrigir a planta genérica de valores.',
   tri: [], msgs: [], sug: 'Olá, Paulo! Sou a Carla. A planta genérica já foi atualizada na AR010?',
-  resumo: { prob: 'Reprocessar o IPTU 2027 após correção da planta de valores.', feito: 'ViCenti coletou a tela.', prox: 'Confirmar a planta e orientar o reprocessamento.' },
+  resumo: { prob: 'Reprocessar o IPTU 2027 após correção da planta de valores.', feito: 'Vicenti coletou a tela.', prox: 'Confirmar a planta e orientar o reprocessamento.' },
   classe: 'Serviço', hist: [], artigos: [{ t: 'Reprocessamento do lançamento do IPTU', tela: 'AR010' }],
 };
 
@@ -296,12 +296,12 @@ const EQUIPES = [
 const ST_ANALISTA = { livre: ['Livre', 'ok'], ocupado: ['Em atendimento', 'at'], pausa: ['Pausa', 'pa'], indisp: ['Indisponível', 'in'] };
 
 const RESPOSTAS = [
-  { k: 'saudacao', t: 'Saudação', tx: 'Olá, {nome}! Sou a Carla, do suporte Centi. Já li o que você conversou com o ViCenti e vou te ajudar.' },
+  { k: 'saudacao', t: 'Saudação', tx: 'Olá, {nome}! Sou a Carla, do suporte Centi. Já li o que você conversou com o Vicenti e vou te ajudar.' },
   { k: 'aguarde', t: 'Pedir um momento', tx: 'Vou verificar aqui e já te retorno, tudo bem? Leva só alguns minutos.' },
   { k: 'print', t: 'Pedir print', tx: 'Consegue me enviar um print da tela com a mensagem que aparece? Assim eu vejo exatamente o que está acontecendo.' },
   { k: 'acesso', t: 'Pedir acesso', tx: 'Posso acessar a sua base para verificar? Não vou alterar nada sem te avisar.' },
   { k: 'resolvido', t: 'Confirmar solução', tx: 'Que bom que deu certo, {nome}! Posso te ajudar em mais alguma coisa?' },
-  { k: 'encerrar', t: 'Encerrar por inatividade', tx: 'Como não tive retorno, vou encerrar este atendimento. Se precisar, é só chamar o ViCenti que ele te conecta de novo.' },
+  { k: 'encerrar', t: 'Encerrar por inatividade', tx: 'Como não tive retorno, vou encerrar este atendimento. Se precisar, é só chamar o Vicenti que ele te conecta de novo.' },
 ];
 const CLASSES = ['Orientação', 'Investigação', 'Serviço', 'Erro do sistema', 'Dúvida de legislação'];
 const PAUSAS = ['Café', 'Almoço', 'Reunião', 'Treinamento', 'Pessoal'];
@@ -313,11 +313,26 @@ const S = {
   modo: 'resp', direita: true, respondendo: null, anexos: [],
   rascunhos: {}, sugFechada: {}, novasDesde: {}, recolhidos: new Set(), espiando: false,
   feitos: 12, tmaMin: 16, primeiraSeg: 108,
+  /* VicentiFULL: 1 acesso por dia; depois de acionado, volta só depois de outros 2 atendimentos */
+  ordAt: 0, fullEm: null,
 };
 const conv = id => CONVERSAS.find(c => c.id === id);
 const meus = () => CONVERSAS.filter(c => c.dono === 'eu');
 const fila = () => CONVERSAS.filter(c => c.dono === 'fila');
 const atual = () => conv(S.sel);
+/* número de cada atendimento no dia: os 12 finalizados vêm antes; os abertos seguem a ordem de início */
+meus().slice().sort((a, b) => a.ini.localeCompare(b.ini)).forEach((c, i) => { c.ord = S.feitos + i + 1; });
+S.ordAt = S.feitos + meus().length;
+/* demonstração: o acesso do dia já foi usado no atendimento de Dalva (o 13º) */
+(() => { const d = conv('c2'); if (d) { d.full = true; S.fullEm = { ord: d.ord, nome: d.nome }; } })();
+const FULL_INTERVALO = 2;   // atendimentos que precisam passar antes de liberar de novo
+function statusFull(c) {
+  if (c.full) return { k: 'aqui', pill: 'Acionado aqui', tx: `Este é o ${c.ord}º atendimento. VicentiFULL já acionado nele.` };
+  if (!S.fullEm) return { k: 'livre', pill: 'Disponível', tx: `Este é o ${c.ord}º atendimento. Seu acesso do dia está disponível.` };
+  const libera = S.fullEm.ord + FULL_INTERVALO + 1;
+  if (c.ord >= libera) return { k: 'livre', pill: 'Disponível', tx: `Este é o ${c.ord}º atendimento. Opção disponível.` };
+  return { k: 'bloq', pill: `Libera no ${libera}º`, tx: `Este é o ${c.ord}º atendimento. Opção disponível apenas no ${libera}º.` };
+}
 
 /* situação de cada atendimento: quem deve a próxima mensagem e há quanto tempo */
 function ultimaConversa(c) {
@@ -412,7 +427,7 @@ function cardHTML(c, st) {
     : u ? `${u.de === 'a' ? '<b>Você:</b> ' : u.de === 'n' ? '<b>Nota:</b> ' : ''}${u.img ? fa('image') + ' ' : ''}${esc(u.tx)}` : '';
   return `<div class="at-card ${S.sel === c.id ? 'sel' : ''} ${c.nao ? 'nao-lido' : ''}" data-card="${c.id}" role="button" tabindex="0" aria-label="${esc(c.nome)}, ${rotuloSituacao(c, st)}">
     <div class="c1"><span class="nome">${esc(doisNomes(c.nome))}</span><span class="ent" data-tip="${esc(c.carteira)}">· ${esc(c.carteira.replace(/^(Prefeitura|Câmara|Fundo Municipal de Saúde) de /, ''))}</span><span class="esp"></span>${chip(c, st)}</div>
-    <div class="c2"><span class="ic" data-tip="Tela do atendimento">${IC.tela}</span><span class="tl" data-tip="${esc(c.telaNome)} · ${esc(c.modNome)}">${c.tela}</span><span class="sep">·</span><span class="ic" data-tip="Protocolo">${IC.prot}</span><b class="num">${c.prot}</b><button class="bt-copiar" data-copiar="${c.prot}" data-tip="Copiar protocolo">${fa('copy', 'far')}</button></div>
+    <div class="c2"><span class="md" data-tip="Módulo · ${esc(c.modNome)}">${c.mod}</span><span class="sep">·</span><span class="ic" data-tip="Tela do atendimento">${IC.tela}</span><span class="tl" data-tip="${esc(c.telaNome)} · ${esc(c.modNome)}">${c.tela}</span><span class="sep">·</span><span class="ic" data-tip="Protocolo">${IC.prot}</span><span class="prot-cp"><b class="num">${c.prot}</b><button class="bt-copiar" data-copiar="${c.prot}" data-tip="Copiar protocolo">${fa('copy', 'far')}</button></span></div>
     <div class="c3"><span class="prev">${prev}</span>${c.nao ? `<span class="nao num" data-tip="${c.nao} mensagem(ns) nova(s)">${c.nao}</span>` : ''}</div>
     ${c.dono === 'fila' ? `<div class="c4">${c.recorrente ? `<span class="selo rec" data-tip="${c.recorrente} chamados nos últimos 7 dias">${fa('redo-alt')} recorrente</span>` : ''}<span class="selo">${esc(c.humor)}</span><span class="esp"></span><button class="bt bt-pri bt-p" data-assumir="${c.id}" ${S.status === 'indisp' ? 'disabled' : ''}>${fa('hand-paper')} Atender</button></div>` : ''}
   </div>`;
@@ -457,7 +472,7 @@ function renderChat() {
   $chat.innerHTML = `
     <header class="chat-cab">
       <div class="cab-tx">
-        <h1 class="cab-tit"><span class="tit-tx" data-acao="editar-titulo" data-tip="${esc(c.assunto)}<br><small>${c.tituloEditado ? 'Título editado por você' : 'Título sugerido pelo ViCenti'} · clique para editar</small>">${esc(c.assunto)}</span><button class="bt-ic p tit-ed" data-acao="editar-titulo" data-todo="1" data-tip="Editar o título">${fa('pen')}</button></h1>
+        <h1 class="cab-tit"><span class="tit-tx" data-acao="editar-titulo" data-tip="${esc(c.assunto)}<br><small>${c.tituloEditado ? 'Título editado por você' : 'Título sugerido pelo Vicenti'} · clique para editar</small>">${esc(c.assunto)}</span><button class="bt-ic p tit-ed" data-acao="editar-titulo" data-todo="1" data-tip="Editar o título">${fa('pen')}</button></h1>
       </div>
       <div class="cab-acoes">
         ${daFila ? `<button class="bt bt-pri" data-assumir="${c.id}" ${S.status === 'indisp' ? 'disabled' : ''}>${fa('hand-paper')} Assumir atendimento</button>` : `
@@ -482,7 +497,7 @@ function triagemHTML(c) {
     <div class="tri-cab">
       <span class="tri-ic">${ICO_VICENTI}</span>
       <div class="tri-tx">
-        <small>Triagem do ViCenti · ${ini}–${fim}</small>
+        <small>Triagem do Vicenti · ${ini}–${fim}</small>
         <p>${esc(c.triResumo)}</p>
         <div class="tri-selos">
           <span class="selo">${fa('user-graduate')} ${esc(c.perfil)}</span>
@@ -492,14 +507,14 @@ function triagemHTML(c) {
         </div>
       </div>
     </div>
-    ${c.tri.length ? `<button class="tri-bt" data-acao="triagem" aria-expanded="false">${fa('chevron-down')} <span>Ver a conversa com o ViCenti</span> <small>${c.tri.length} mensagens</small></button>
-    <div class="tri-corpo"><div class="tri-dentro">${c.tri.map(([de, t, tx]) => `<div class="tri-m ${de}"><b>${de === 'v' ? 'ViCenti' : esc(primeiro(c.nome))}</b><span>${esc(tx)}</span><time>${t}</time></div>`).join('')}</div></div>` : ''}
+    ${c.tri.length ? `<button class="tri-bt" data-acao="triagem" aria-expanded="false">${fa('chevron-down')} <span>Ver a conversa com o Vicenti</span> <small>${c.tri.length} mensagens</small></button>
+    <div class="tri-corpo"><div class="tri-dentro">${c.tri.map(([de, t, tx]) => `<div class="tri-m ${de}"><b>${de === 'v' ? 'Vicenti' : esc(primeiro(c.nome))}</b><span>${esc(tx)}</span><time>${t}</time></div>`).join('')}</div></div>` : ''}
   </section>`;
 }
 function bolhaHTML(c, m, i, ant) {
   if (m.de === 'e') return `<div class="evento">${fa(m.ico || 'info-circle')}<span>${esc(m.tx)} · ${hm(m.s)}</span></div>`;
   const mesmo = ant && ant.de === m.de && ant.de !== 'e' && m.s - ant.s < 180 && !m.cita;
-  const autor = { c: esc(c.nome), a: 'Você', v: 'ViCenti', n: 'Nota interna', vp: 'ViCenti · só você vê' }[m.de];
+  const autor = { c: esc(c.nome), a: 'Você', v: 'Vicenti', n: 'Conversa interna', vp: m.full ? 'VicentiFULL · só você vê' : 'Vicenti · só você vê' }[m.de];
   const cls = { c: 'cli', a: 'eu', v: 'vc', n: 'nota', vp: 'vcp' }[m.de];
   const ic = m.de === 'n' ? fa('user-shield') : m.de === 'vp' || m.de === 'v' ? ICO_VICENTI : '';
   const cita = m.cita ? `<div class="cita"><b>${esc(m.cita.autor)}</b>${esc(m.cita.tx)}</div>` : '';
@@ -533,7 +548,7 @@ function renderMsgs(como) {
     h += bolhaHTML(c, m, i, c.msgs[i - 1]);
   });
   if (c.digitando) h += `<div class="msg cli digitando"><div class="m-autor"><span>${esc(c.nome)}</span></div><div class="bolha"><i></i><i></i><i></i></div></div>`;
-  if (c.vcPensando) h += `<div class="msg vcp digitando"><div class="m-autor">${ICO_VICENTI}<span>ViCenti está pensando…</span></div><div class="bolha"><i></i><i></i><i></i></div></div>`;
+  if (c.vcPensando) h += `<div class="msg vcp digitando"><div class="m-autor">${ICO_VICENTI}<span>Vicenti está pensando…</span></div><div class="bolha"><i></i><i></i><i></i></div></div>`;
   $m.innerHTML = h;
   if (como === 'abrir') {
     const alvo = RAIZ.querySelector('#novas');
@@ -546,27 +561,17 @@ function renderMsgs(como) {
 }
 
 /* ------------------------------ campo de mensagem ------------------------------ */
-function sugestaoVisivel(c) {
-  const u = ultimaConversa(c);
-  return c.sug && !S.sugFechada[c.id] && (!u || u.de === 'c' || situacao(c).tipo === 'inativo') && !S.rascunhos[c.id];
-}
 function composerHTML(c) {
   return `<footer class="composer modo-${S.modo}" id="composer">
-    <div class="cmp-sug" id="cmp-sug" ${sugestaoVisivel(c) ? '' : 'hidden'}>
-      <span class="sug-ic">${ICO_VICENTI}</span>
-      <div class="sug-tx"><small>Sugestão de resposta do ViCenti</small><span>${esc(c.sug)}</span></div>
-      <button class="bt bt-cont bt-p" data-acao="usar-sug">${fa('magic')} Usar sugestão</button>
-      <button class="bt-ic p" data-acao="fechar-sug" data-tip="Dispensar a sugestão">${fa('times')}</button>
-    </div>
     <div class="cmp-caixa">
       <div class="cmp-cita" id="cmp-cita" hidden></div>
       <div class="cmp-anexo" id="cmp-anexo" hidden></div>
       <div class="cmp-linha">
         <textarea id="ta" rows="1" placeholder=""></textarea>
         <div class="cmp-barra">
-          <button class="bt-ic nota" data-acao="nota" id="bt-nota" aria-pressed="false">${fa('user-shield')}</button>
-          <button class="bt-ic vc" data-acao="vicenti" data-tip="Perguntar ao ViCenti<br><small>só você vê a resposta</small>">${ICO_VICENTI}</button>
           <button class="bt-ic" data-acao="respostas" data-tip="Respostas rápidas <kbd>/</kbd>">${fa('bolt')}</button>
+          <button class="bt-ic vc" data-acao="vicenti" data-tip="Perguntar ao Vicenti<br><small>só você vê a resposta</small>">${ICO_VICENTI}</button>
+          <button class="bt-ic nota" data-acao="nota" id="bt-nota" aria-pressed="false">${fa('user-shield')}</button>
           <button class="bt-ic" data-acao="anexar" data-tip="Anexar arquivo ou imagem<br><small>ou cole um print no campo</small>">${fa('paperclip')}</button>
           <button class="bt-ic" data-acao="audio" data-tip="Gravar áudio">${fa('microphone')}</button>
           <button class="bt bt-pri bt-enviar" data-acao="enviar" id="bt-enviar" aria-label="Enviar">${fa('paper-plane')}</button>
@@ -575,7 +580,7 @@ function composerHTML(c) {
       <div class="cmp-menu" id="cmp-menu" hidden role="listbox"></div>
       <input type="file" id="arquivo" multiple hidden>
     </div>
-    <p class="cmp-ia">O ViCenti pode cometer erros. Confira as informações importantes antes de enviar.</p>
+    <p class="cmp-ia">O Vicenti pode cometer erros. Confira as informações importantes antes de enviar.</p>
   </footer>`;
 }
 let $ta = null;
@@ -587,7 +592,6 @@ function ligarComposer(c) {
     autoAltura();
     const v = $ta.value;
     if (v.trim()) S.rascunhos[c.id] = v; else delete S.rascunhos[c.id];
-    RAIZ.querySelector('#cmp-sug').hidden = !sugestaoVisivel(c);
     if (/^\/\S*$/.test(v)) abrirMenuRespostas(v.slice(1)); else fecharMenu();
   });
   $ta.addEventListener('blur', () => setTimeout(() => renderLista(), 150));
@@ -620,10 +624,10 @@ function pintarModo() {
   const cmp = RAIZ.querySelector('#composer'); if (!cmp) return;
   cmp.className = `composer modo-${S.modo}`;
   const c = atual(), nota = S.modo === 'nota';
-  $ta.placeholder = nota ? 'Nota interna para a equipe. O cliente não vê.' : `Responder a ${primeiro(c.nome)}…`;
+  $ta.placeholder = nota ? 'Conversa interna com a equipe. O cliente não vê.' : `Responder a ${primeiro(c.nome)}…`;
   const bn = RAIZ.querySelector('#bt-nota');
   bn.setAttribute('aria-pressed', String(nota));
-  bn.dataset.tip = nota ? '<b>Nota interna ligada</b><br>clique para voltar a responder ao cliente' : 'Nota interna<br><small>só a equipe vê · Alt+N</small>';
+  bn.dataset.tip = nota ? '<b>Conversa interna ligada</b><br>clique para voltar a responder ao cliente' : 'Conversa interna<br><small>só a equipe vê · Alt+N</small>';
   const be = RAIZ.querySelector('#bt-enviar');
   be.dataset.tip = nota ? 'Salvar nota <kbd>Enter</kbd>' : 'Enviar <kbd>Enter</kbd>';
   be.setAttribute('aria-label', nota ? 'Salvar nota' : 'Enviar');
@@ -678,7 +682,6 @@ function enviar() {
   delete S.novasDesde[c.id];
   S.respondendo = null; S.anexos = [];
   $ta.value = ''; autoAltura(); pintarCita(); pintarAnexo();
-  RAIZ.querySelector('#cmp-sug').hidden = true;
   renderMsgs('fim'); renderLista();
   if (m.de === 'a') simularResposta(c);
 }
@@ -703,7 +706,7 @@ function receber(c, tx) {
   c.msgs.push({ de: 'c', s: agora(), tx });
   if (S.sel === c.id && !document.hidden) {
     renderMsgs('nova');
-    const sg = RAIZ.querySelector('#cmp-sug'); if (sg) { const t = sg.querySelector('.sug-tx span'); if (t) t.textContent = c.sug; sg.hidden = !sugestaoVisivel(c); }
+    
   } else {
     c.nao = (c.nao || 0) + 1;
     if (S.novasDesde[c.id] == null) S.novasDesde[c.id] = c.msgs.length - 1;
@@ -721,7 +724,7 @@ $dir.innerHTML = `
     <div class="tr-cab col-cab"><button class="bt-ic dir-abrir" data-acao="fixar-dir" aria-label="Fixar o painel do cliente" data-tip="Fixar o painel do cliente">${fa('angle-double-left')}</button></div>
     <button class="tr-ic" data-acao="ir-sec" data-sec="0" data-tip="Cliente">${fa('user')}</button>
     <button class="tr-ic" data-acao="ir-sec" data-sec="1" data-tip="Atendimento">${IC.prot}</button>
-    <button class="tr-ic vc" data-acao="ir-sec" data-sec="2" data-tip="Resumo do ViCenti">${ICO_VICENTI}</button>
+    <button class="tr-ic vc" data-acao="ir-sec" data-sec="2" data-tip="Resumo do Vicenti">${ICO_VICENTI}</button>
     <button class="tr-ic" data-acao="ir-sec" data-sec="3" data-tip="Últimos atendimentos">${fa('history')}</button>
     <button class="tr-ic" data-acao="ir-sec" data-sec="4" data-tip="Trilhas de conhecimento sugeridas">${fa('graduation-cap')}</button>
   </div>
@@ -810,8 +813,8 @@ function renderDir() {
       <div class="cli-selos">
         ${c.recorrente ? `<span class="selo rec" data-tip="Chamados deste cliente nos últimos 7 dias">${fa('redo-alt')} recorrente · ${c.recorrente} em 7 dias</span>` : ''}
         <span class="selo">${fa('user-graduate')} ${esc(c.perfil)}</span>
-        <span class="selo humor-${sem(c.humor).replace(/a$/, 'o')}" data-tip="Humor lido pelo ViCenti na conversa">${fa(/irritad/i.test(c.humor) ? 'angry' : /ansios/i.test(c.humor) ? 'meh' : 'smile')} ${esc(c.humor)}</span>
-        <span class="selo vc">${ICO_VICENTI} veio do ViCenti</span>
+        <span class="selo humor-${sem(c.humor).replace(/a$/, 'o')}" data-tip="Humor lido pelo Vicenti na conversa">${fa(/irritad/i.test(c.humor) ? 'angry' : /ansios/i.test(c.humor) ? 'meh' : 'smile')} ${esc(c.humor)}</span>
+        <span class="selo vc">${ICO_VICENTI} veio do Vicenti</span>
       </div>
       <ul class="cli-dados">
         <li>${fa('envelope')}<span>${esc(c.email)}</span><button class="bt-copiar" data-copiar="${esc(c.email)}" data-tip="Copiar e-mail">${fa('copy', 'far')}</button></li>
@@ -823,16 +826,16 @@ function renderDir() {
     <section class="dir-sec">
       <h4 class="sec-tit">${IC.prot} Atendimento</h4>
       <dl class="at-dados">
-        <div><dt>Protocolo</dt><dd><b class="num">${c.prot}</b><button class="bt-copiar" data-copiar="${c.prot}" data-tip="Copiar protocolo">${fa('copy', 'far')}</button></dd></div>
-        <div><dt>Ticket vinculado</dt><dd class="num">#${c.ticket}</dd></div>
-        <div><dt>Módulo</dt><dd><span class="tag-mod">${c.mod}</span> ${esc(c.modNome)}</dd></div>
-        <div><dt>Tela</dt><dd>${c.tela}</dd></div>
+        <div><dt>Protocolo</dt><dd class="cp-hover"><b class="num">${c.prot}</b><button class="bt-copiar" data-copiar="${c.prot}" data-tip="Copiar protocolo">${fa('copy', 'far')}</button></dd></div>
         <div><dt>Status</dt><dd><span class="selo ${c.dono === 'fila' ? 'at' : 'ok'}"><i class="pt"></i>${c.dono === 'fila' ? 'Na fila' : 'Em andamento'}</span></dd></div>
-        <div><dt>Início</dt><dd class="num">${c.ini || hm(seg(c.ini || '14:35'))} · <span data-relogio-total="${c.id}">${tempo(agora() - seg(c.ini))}</span></dd></div>
+        <div><dt>Módulo</dt><dd><span class="tag-mod" data-tip="${esc(c.modNome)}">${c.mod}</span></dd></div>
+        <div><dt>Tela</dt><dd>${c.tela}</dd></div>
+        <div><dt>Início</dt><dd class="num">${c.ini || hm(seg(c.ini || '14:35'))}</dd></div>
+        <div><dt>Tempo total</dt><dd class="num"><span data-relogio-total="${c.id}">${tempo(agora() - seg(c.ini))}</span></dd></div>
       </dl>
     </section>
     <section class="dir-sec resumo">
-      <div class="sec-cab sec-tit"><h4>${ICO_VICENTI} Resumo do ViCenti</h4>
+      <div class="sec-cab sec-tit"><h4>${ICO_VICENTI} Resumo do Vicenti</h4>
         <span class="esp"></span>
         <button class="bt-ic p" data-acao="copiar-resumo" data-tip="Copiar o resumo">${fa('copy', 'far')}</button>
         <button class="bt-ic p" data-acao="recarregar-resumo" data-tip="Atualizar o resumo com as últimas mensagens">${fa('sync-alt')}</button>
@@ -891,7 +894,7 @@ function selecionar(id) {
 }
 function assumir(id) {
   const c = conv(id); if (!c || S.status === 'indisp') return;
-  c.dono = 'eu';
+  c.dono = 'eu'; c.ord = ++S.ordAt;
   c.msgs.push({ de: 'e', s: agora(), tx: 'Você assumiu o atendimento', ico: 'hand-paper' });
   S.aba = 'meus';
   toast(`${fa('hand-paper')} Você assumiu o atendimento de <b>${esc(doisNomes(c.nome))}</b>.`);
@@ -923,7 +926,7 @@ function copiar(tx, rot = 'Copiado', bt) {
   if (bt) { const i = bt.querySelector('i'); if (i) { const c = i.className; i.className = 'fas fa-check'; bt.classList.add('copiado'); setTimeout(() => { i.className = c; bt.classList.remove('copiado'); }, 1200); } }
 }
 
-/* título do atendimento: sugerido pelo ViCenti na triagem, o analista pode reescrever.
+/* título do atendimento: sugerido pelo Vicenti na triagem, o analista pode reescrever.
    Pelo ícone, o texto todo fica selecionado (é só digitar o novo); clicando no título,
    o cursor fica no ponto clicado, para incluir ou apagar só um trecho */
 function editarTitulo(ev) {
@@ -963,11 +966,23 @@ function editarTitulo(ev) {
   h.querySelector('.tit-ok').addEventListener('mousedown', e => { e.preventDefault(); fechar(true); });
 }
 
-/* ViCenti só para o analista: resumo, próxima resposta, base de conhecimento */
+/* Vicenti só para o analista: resumo, próxima resposta, base de conhecimento */
+function acionarFull() {
+  const c = atual(); if (!c || statusFull(c).k !== 'livre') return;
+  c.full = true; S.fullEm = { ord: c.ord, nome: c.nome };
+  c.msgs.push({ de: 'n', s: agora(), tx: '@VicentiFULL Analise este atendimento por completo' });
+  c.vcPensando = true; renderMsgs('fim');
+  setTimeout(() => {
+    c.vcPensando = false;
+    c.msgs.push({ de: 'vp', s: agora(), full: true, tx: `Análise completa do atendimento:\n\n${c.resumo.prob}\n\nO que já foi feito: ${c.resumo.feito}\n\nCaminho recomendado: ${c.resumo.prox}`
+      + (c.artigos && c.artigos.length ? '\n\nArtigos que ajudam:\n' + c.artigos.map(a => `• ${a.t} (${a.tela})`).join('\n') : '') });
+    if (S.sel === c.id) renderMsgs('fim');
+  }, 1800);
+}
 function perguntarVicenti(tipo) {
   const c = atual();
   const pedido = { resumo: 'Resuma a conversa até aqui', proxima: 'Sugira a próxima resposta', base: 'Busque na base de conhecimento' }[tipo];
-  c.msgs.push({ de: 'n', s: agora(), tx: `@ViCenti ${pedido}` });
+  c.msgs.push({ de: 'n', s: agora(), tx: `@Vicenti ${pedido}` });
   c.vcPensando = true; renderMsgs('fim');
   setTimeout(() => {
     c.vcPensando = false;
@@ -975,7 +990,6 @@ function perguntarVicenti(tipo) {
       : tipo === 'proxima' ? c.sug
       : 'Encontrei estes artigos:\n' + c.artigos.map(a => `• ${a.t} (${a.tela})`).join('\n');
     c.msgs.push({ de: 'vp', s: agora(), tx });
-    if (tipo === 'proxima') { S.sugFechada[c.id] = false; const sg = RAIZ.querySelector('#cmp-sug'); if (sg) sg.hidden = false; }
     if (S.sel === c.id) renderMsgs('fim');
   }, 1400);
 }
@@ -1011,10 +1025,11 @@ function popStatus(bt) {
 }
 function pintarStatus() { RAIZ.querySelector('#st-wrap').innerHTML = statusHTML(); renderLista(); if (!atual()) renderChat(); else if (atual().dono === 'fila') renderChat(); }
 function popVicenti(bt) {
-  abrirPop(bt, `<div class="pop-tit">${ICO_VICENTI} Perguntar ao ViCenti <small>a resposta fica só para você</small></div>
-    <button data-op="resumo">${fa('align-left')}Resumir a conversa</button>
-    <button data-op="proxima">${fa('magic')}Sugerir a próxima resposta</button>
-    <button data-op="base">${fa('book')}Buscar na base de conhecimento</button>`, op => { fecharPop(); perguntarVicenti(op); });
+  abrirPop(bt, `<div class="pop-tit vc-tit">${ICO_VICENTI} Perguntar ao Vicenti <small>a resposta fica só para você</small></div>
+    <button data-op="resumo" class="op-vc">${fa('align-left')}Resumir a conversa</button>
+    ${(() => { const f = statusFull(atual());
+      return `<button data-op="full" class="op-vc op-full ${f.k}" ${f.k === 'livre' ? '' : 'disabled aria-disabled="true"'}>${fa('rocket')}<span class="of-t">Acionar o VicentiFULL</span><span class="full-st ${f.k}">${f.k === 'livre' ? fa('check-circle') : f.k === 'aqui' ? fa('check-double') : fa('lock')}${f.pill}</span></button><p class="op-nota">${f.tx}</p>`; })()}`,
+    op => { fecharPop(); if (op === 'full') acionarFull(); else perguntarVicenti(op); });
 }
 
 /* --------------------------------- modais --------------------------------- */
@@ -1046,14 +1061,14 @@ function modalFinalizar() {
   const el = modal({
     cls: 'm-fim', tit: 'Finalizar atendimento',
     corpo: `
-      ${sugere ? `<div class="m-sug">${ICO_VICENTI}<span><b>ViCenti:</b> ${sugere}</span></div>` : ''}
+      ${sugere ? `<div class="m-sug">${ICO_VICENTI}<span><b>Vicenti:</b> ${sugere}</span></div>` : ''}
       <p class="m-perg">Como você quer encerrar este atendimento?</p>
       <div class="opcoes">
         ${op('finalizado', 'check-circle', 'Finalizado', 'Encerra o chat e o ticket. Use quando a dúvida foi resolvida.')}
         ${op('andamento', 'spinner', 'Em andamento', 'Encerra o chat e mantém o ticket em andamento na sua fila. Use quando ainda há trabalho a fazer.')}
         ${op('inativo', 'user-clock', 'Finalizar por inatividade', inativo ? 'Encerra o chat e o ticket porque o cliente não respondeu.' : 'Disponível depois de 15 minutos sem resposta do cliente.', !inativo)}
       </div>
-      <label class="campo"><span>Classificação do assunto <em class="sug-ic-tx">${ICO_VICENTI} sugerida pelo ViCenti</em></span>
+      <label class="campo"><span>Classificação do assunto <em class="sug-ic-tx">${ICO_VICENTI} sugerida pelo Vicenti</em></span>
         <select id="fim-classe">${CLASSES.map(k => `<option ${k === c.classe ? 'selected' : ''}>${k}</option>`).join('')}</select>
       </label>
       <label class="campo"><span>Observação para o ticket <em>opcional</em></span>
@@ -1083,7 +1098,7 @@ function modalTransferir() {
       <label class="campo"><span>Nota de passagem <em>obrigatória · quem recebe lê antes de responder</em></span>
         <textarea id="tf-nota" rows="3" placeholder="O que o cliente precisa e o que você já fez."></textarea>
       </label>
-      <button class="bt bt-cont bt-p" id="tf-gerar">${ICO_VICENTI} Escrever com o resumo do ViCenti</button>`,
+      <button class="bt bt-cont bt-p" id="tf-gerar">${ICO_VICENTI} Escrever com o resumo do Vicenti</button>`,
     rodape: `<button class="bt bt-cont" data-fechar>Cancelar</button><button class="bt bt-pri" id="tf-ok" disabled>${fa('exchange-alt')} Transferir</button>`,
   });
   const $l = el.querySelector('#tf-lista'), $b = el.querySelector('#tf-busca'), $n = el.querySelector('#tf-nota'), $ok = el.querySelector('#tf-ok');
@@ -1130,7 +1145,7 @@ function modalAtalhos() {
     [k('Enter'), 'Enviar a mensagem'],
     [k('Shift', 'Enter'), 'Quebrar linha'],
     [k('/'), 'Respostas prontas (no começo do texto)'],
-    [k('Alt', 'N'), 'Alternar entre Responder e Nota interna'],
+    [k('Alt', 'N'), 'Alternar entre Responder e Conversa interna'],
     [k('Esc'), 'Fechar janelas e menus'],
     [k('?'), 'Mostrar esta lista'],
   ];
@@ -1190,12 +1205,10 @@ RAIZ.addEventListener('click', e => {
     case 'recolher-dir': clearTimeout(tEspia); travarEspiar(); S.direita = false; S.espiando = false; $dica.classList.remove('on'); pintarDir(); break;
     case 'ir-sec': irParaSecao(+a.dataset.sec); break;
     case 'fixar-dir': clearTimeout(tEspia); S.direita = true; S.espiando = false; $dica.classList.remove('on'); pintarDir(); break;
-    case 'triagem': { const s = RAIZ.querySelector('#triagem'); const ab = s.classList.toggle('aberta'); a.setAttribute('aria-expanded', ab); a.querySelector('span').textContent = ab ? 'Ocultar a conversa com o ViCenti' : 'Ver a conversa com o ViCenti'; break; }
+    case 'triagem': { const s = RAIZ.querySelector('#triagem'); const ab = s.classList.toggle('aberta'); a.setAttribute('aria-expanded', ab); a.querySelector('span').textContent = ab ? 'Ocultar a conversa com o Vicenti' : 'Ver a conversa com o Vicenti'; break; }
     case 'pausar': pausar(); break;
     case 'finalizar': modalFinalizar(); break;
     case 'transferir': modalTransferir(); break;
-    case 'usar-sug': $ta.value = c.sug; S.rascunhos[c.id] = c.sug; S.modo = 'resp'; pintarModo(); autoAltura(); RAIZ.querySelector('#cmp-sug').hidden = true; $ta.focus(); $ta.setSelectionRange($ta.value.length, $ta.value.length); break;
-    case 'fechar-sug': S.sugFechada[c.id] = true; RAIZ.querySelector('#cmp-sug').hidden = true; break;
     case 'respostas': { const m = RAIZ.querySelector('#cmp-menu'); if (m.hidden) abrirMenuRespostas(); else fecharMenu(); break; }
     case 'anexar': RAIZ.querySelector('#arquivo').click(); break;
     case 'nota': S.modo = S.modo === 'nota' ? 'resp' : 'nota'; pintarModo(); $ta.focus(); break;
@@ -1276,7 +1289,7 @@ setInterval(() => {
 setTimeout(() => { const c = conv('c5'); if (c && c.dono === 'eu') receber(c, 'Liberei a cota de dezembro, mas ainda aparece saldo insuficiente.'); }, 25000);
 setTimeout(() => {
   if (conv('c10')) return;
-  NOVO_NA_FILA.ini = hm(agora()); NOVO_NA_FILA.tri = [['v', hm(agora()), 'Oi, Paulo! Sou o ViCenti. Como posso ajudar?'], ['c', hm(agora()), 'Preciso reprocessar o IPTU 2027 depois de corrigir a planta de valores.']];
+  NOVO_NA_FILA.ini = hm(agora()); NOVO_NA_FILA.tri = [['v', hm(agora()), 'Oi, Paulo! Sou o Vicenti. Como posso ajudar?'], ['c', hm(agora()), 'Preciso reprocessar o IPTU 2027 depois de corrigir a planta de valores.']];
   CONVERSAS.push(NOVO_NA_FILA);
   toast(`${fa('inbox')} Novo atendimento na fila da carteira: <b>Paulo Rocha</b> · AR010.`, { abrir: 'c10' });
   renderEsqDia(); renderLista();
