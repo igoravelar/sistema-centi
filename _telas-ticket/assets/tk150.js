@@ -1086,55 +1086,28 @@ function modalFinalizar() {
   });
 }
 
+/* transferir: o analista não escolhe para quem; o atendimento volta para a aba Disponíveis */
 function modalTransferir() {
   const c = atual();
-  let destino = null, aba = 'analista';
   const el = modal({
-    cls: 'm-transf', tit: 'Transferir atendimento', sub: `${esc(c.nome)} · protocolo ${c.prot}`,
-    corpo: `
-      <div class="seg" role="tablist"><button data-seg="analista" class="on">${fa('user')} Para um analista</button><button data-seg="equipe">${fa('users')} Para uma equipe</button></div>
-      <label class="at-busca p">${fa('search')}<input type="search" id="tf-busca" placeholder="Buscar analista"></label>
-      <div class="tf-lista" id="tf-lista"></div>
-      <label class="campo"><span>Nota de passagem <em>obrigatória · quem recebe lê antes de responder</em></span>
-        <textarea id="tf-nota" rows="3" placeholder="O que o cliente precisa e o que você já fez."></textarea>
-      </label>
-      <button class="bt bt-cont bt-p" id="tf-gerar">${ICO_VICENTI} Escrever com o resumo do Vicenti</button>`,
-    rodape: `<button class="bt bt-cont" data-fechar>Cancelar</button><button class="bt bt-pri" id="tf-ok" disabled>${fa('exchange-alt')} Transferir</button>`,
+    cls: 'm-transf m-conf', tit: 'Transferir atendimento',
+    corpo: `<p class="conf-tx">O atendimento de <b>${esc(doisNomes(c.nome))}</b> volta para a aba <b>Disponíveis</b> e fica livre para outro analista atender.</p>
+      <p class="conf-sub">Deseja transferir este atendimento?</p>`,
+    rodape: `<button class="bt bt-cont" data-fechar>Não</button><button class="bt bt-pri" id="tf-ok">${fa('exchange-alt')} Sim, transferir</button>`,
   });
-  const $l = el.querySelector('#tf-lista'), $b = el.querySelector('#tf-busca'), $n = el.querySelector('#tf-nota'), $ok = el.querySelector('#tf-ok');
-  const pode = () => { $ok.disabled = !(destino && $n.value.trim().length >= 10); };
-  const pinta = () => {
-    const q = sem($b.value);
-    if (aba === 'analista') {
-      const ordem = { livre: 0, ocupado: 1, pausa: 2, indisp: 3 };
-      $l.innerHTML = ANALISTAS.filter(a => !q || sem(a.u + ' ' + a.eq).includes(q)).sort((a, b) => ordem[a.st] - ordem[b.st]).map(a => {
-        const [t, k] = ST_ANALISTA[a.st];
-        const dis = a.st === 'indisp';
-        return `<label class="tf-item ${dis ? 'dis' : ''}"><input type="radio" name="tf" value="${a.u}" ${destino === a.u ? 'checked' : ''} ${dis ? 'disabled' : ''}>
-          <span class="av p">${a.u.split('.').map(p => p[0]).join('').toUpperCase()}</span><span class="tf-tx"><b>${a.u}</b><small>${a.eq}</small></span>
-          <span class="selo ${k}"><i class="pt"></i>${t}${a.n ? ` · ${a.n}` : ''}</span></label>`;
-      }).join('') || '<p class="nada">Nenhum analista encontrado.</p>';
-    } else {
-      $l.innerHTML = EQUIPES.filter(e => !q || sem(e.nome + ' ' + e.area).includes(q)).map(e => `<label class="tf-item"><input type="radio" name="tf" value="${e.nome}" ${destino === e.nome ? 'checked' : ''}>
-        <span class="av p eq">${fa('users')}</span><span class="tf-tx"><b>${e.nome}</b><small>${e.area}</small></span>
-        <span class="tf-info"><span class="selo ok"><i class="pt"></i>${e.on} online</span><small>${e.fila} na fila</small></span></label>`).join('');
-    }
-  };
-  pinta();
-  $b.addEventListener('input', pinta);
-  $l.addEventListener('change', e => { destino = e.target.value; pode(); });
-  $n.addEventListener('input', pode);
-  el.querySelectorAll('[data-seg]').forEach(b => b.addEventListener('click', () => {
-    aba = b.dataset.seg; destino = null;
-    el.querySelectorAll('[data-seg]').forEach(x => x.classList.toggle('on', x === b));
-    $b.placeholder = aba === 'analista' ? 'Buscar analista' : 'Buscar equipe';
-    pinta(); pode();
-  }));
-  el.querySelector('#tf-gerar').addEventListener('click', () => { $n.value = `${c.resumo.prob}\nJá feito: ${c.resumo.feito}\nPróximo passo: ${c.resumo.prox}`; pode(); $n.focus(); });
-  $ok.addEventListener('click', () => { el.fechar(); sair(c, `${fa('exchange-alt')} Atendimento de <b>${esc(doisNomes(c.nome))}</b> transferido para <b>${esc(destino)}</b>.`); });
-  setTimeout(() => $b.focus(), 50);
+  el.querySelector('#tf-ok').addEventListener('click', () => { el.fechar(); devolverParaFila(c); });
+  setTimeout(() => el.querySelector('#tf-ok').focus(), 50);
 }
-
+function devolverParaFila(c) {
+  c.msgs.push({ de: 'e', s: agora(), tx: 'Você transferiu o atendimento para Disponíveis', ico: 'exchange-alt' });
+  c.dono = 'fila'; c.ini = hm(agora()); c.pausado = null;
+  c.equipe = c.equipe || 'Equipe 03';
+  c.triResumo = c.triResumo || c.resumo.prob;
+  delete S.rascunhos[c.id];
+  const prox = ordemMeus()[0];
+  S.sel = prox ? prox.c.id : null;
+  renderEsqDia(); renderLista(); renderChat();
+}
 function modalImagem(tela) {
   modal({ cls: 'm-img', tit: `Print da ${tela}`, corpo: `<div class="img-grande">${printSVG(tela, tela === 'AR044' ? 4 : 2)}</div>` });
 }

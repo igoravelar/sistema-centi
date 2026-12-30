@@ -737,3 +737,9 @@ button.tr-ic.vc:hover { color: var(--vc); }
 /* coluna da direita: o copiar do protocolo aparece só ao passar o mouse no número */
 .at-dados .cp-hover .bt-copiar { opacity: 0; transition: opacity .12s; }
 .at-dados .cp-hover:hover .bt-copiar, .at-dados .cp-hover .bt-copiar:focus-visible, .at-dados .cp-hover .bt-copiar.copiado { opacity: 1; }
+/* transferir: modal simples de confirmação */
+.m-conf { width: min(440px, 100%); }
+.m-conf > header { align-items: center; padding: 14px 18px 14px 22px; border-bottom: 1px solid var(--bd2); }
+.m-conf .m-corpo { padding-top: 18px; }
+.m-conf .conf-tx { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--tx); }
+.m-conf .conf-sub { margin: 0; font-size: 13px; color: var(--tx2); }
