@@ -358,13 +358,14 @@ RAIZ.innerHTML = `
     <section class="at-chat" id="chat"></section>
     <aside class="at-dir" id="dir"></aside>
   </div>
-  <div class="at-toasts" id="toasts" aria-live="polite"></div>`;
+`;
 const $esq = RAIZ.querySelector('#esq'), $chat = RAIZ.querySelector('#chat'), $dir = RAIZ.querySelector('#dir');
 
 /* ------------------------------ coluna esquerda ------------------------------ */
 function statusHTML() {
   const st = S.status;
-  const txt = st === 'disp' ? 'Disponível' : st === 'indisp' ? 'Indisponível' : `Pausa · ${S.pausa.motivo} <span class="num" data-relogio-pausa>${tempoLongo(agora() - S.pausa.ini).replace(/(\d+)min (\d+)s/, '$1:$2')}</span>`;
+  /* na pausa o selo diz só "Pausa"; o motivo fica no menu do status */
+  const txt = st === 'disp' ? 'Disponível' : st === 'indisp' ? 'Indisponível' : 'Pausa';
   return `<button class="at-status st-${st}" data-acao="status" aria-haspopup="menu"><i class="pt"></i><span>${txt}</span>${fa('caret-down', 'car')}</button>`;
 }
 function montarEsq() {
@@ -706,7 +707,6 @@ function receber(c, tx) {
   } else {
     c.nao = (c.nao || 0) + 1;
     if (S.novasDesde[c.id] == null) S.novasDesde[c.id] = c.msgs.length - 1;
-    toast(`${fa('comment-dots')} <b>${esc(doisNomes(c.nome))}</b> respondeu: ${esc(tx.slice(0, 70))}${tx.length > 70 ? '…' : ''}`, { abrir: c.id });
     piscarTitulo(c);
   }
   renderLista();
@@ -719,11 +719,11 @@ function receber(c, tx) {
 $dir.innerHTML = `
   <div class="dir-trilho">
     <div class="tr-cab col-cab"><button class="bt-ic dir-abrir" data-acao="fixar-dir" aria-label="Fixar o painel do cliente" data-tip="Fixar o painel do cliente">${fa('angle-double-left')}</button></div>
-    <span class="tr-ic" data-tip="Cliente">${fa('user')}</span>
-    <span class="tr-ic" data-tip="Atendimento">${IC.prot}</span>
-    <span class="tr-ic vc" data-tip="Resumo do ViCenti">${ICO_VICENTI}</span>
-    <span class="tr-ic" data-tip="Últimos atendimentos">${fa('history')}</span>
-    <span class="tr-ic" data-tip="Trilhas de conhecimento sugeridas">${fa('graduation-cap')}</span>
+    <button class="tr-ic" data-acao="ir-sec" data-sec="0" data-tip="Cliente">${fa('user')}</button>
+    <button class="tr-ic" data-acao="ir-sec" data-sec="1" data-tip="Atendimento">${IC.prot}</button>
+    <button class="tr-ic vc" data-acao="ir-sec" data-sec="2" data-tip="Resumo do ViCenti">${ICO_VICENTI}</button>
+    <button class="tr-ic" data-acao="ir-sec" data-sec="3" data-tip="Últimos atendimentos">${fa('history')}</button>
+    <button class="tr-ic" data-acao="ir-sec" data-sec="4" data-tip="Trilhas de conhecimento sugeridas">${fa('graduation-cap')}</button>
   </div>
   <div class="dir-painel" id="dir-painel"></div>`;
 const $painel = $dir.querySelector('#dir-painel');
@@ -734,19 +734,39 @@ function pintarDir() {
   grade.classList.toggle('sem-conv', !atual());
   $dir.classList.toggle('espiando', !S.direita && S.espiando);
 }
+/* ícones da barra recolhida: abrem o painel por cima do chat e rolam suavemente até a seção, que pisca de leve */
+function irParaSecao(i) {
+  clearTimeout(tEspia); travaEspia = false;
+  const abrindo = !S.espiando;
+  if (abrindo) { S.espiando = true; pintarDir(); }
+  const secs = $painel.querySelectorAll('.dir-sec'); const sec = secs[i]; if (!sec) return;
+  $dir.querySelectorAll('.tr-ic').forEach((b, k) => b.classList.toggle('on', k === i));
+  /* com o painel ainda escondido o navegador ignora a rolagem: espera ele aparecer */
+  const rolar = () => {
+    const alvo = i === 0 ? 0 : $painel.scrollTop + sec.getBoundingClientRect().top - $painel.getBoundingClientRect().top - 8;
+    $painel.scrollTo({ top: alvo, behavior: 'smooth' });
+    sec.classList.remove('ancorada'); void sec.offsetWidth; sec.classList.add('ancorada');
+  };
+  if (abrindo) setTimeout(rolar, 60); else rolar();
+}
 function espiar(on) {
   clearTimeout(tEspia);
   if (S.direita) return;
   tEspia = setTimeout(() => { S.espiando = on; pintarDir(); }, on ? 60 : 280);
 }
-/* ao recolher, o botão « fica sob o mouse: só abre de novo depois que o mouse sair dele e voltar */
+/* ao recolher, a barra fica sob o mouse: só abre de novo depois que o mouse sair dela e voltar */
 let travaEspia = false;
 function travarEspiar() {
   travaEspia = true;
-  const solta = ev => { if (!ev.target.closest || !ev.target.closest('.dir-abrir')) { travaEspia = false; document.removeEventListener('mousemove', solta); } };
+  const solta = ev => {
+    const r = $dir.querySelector('.dir-trilho').getBoundingClientRect();
+    const fora = ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+    if (fora) { travaEspia = false; document.removeEventListener('mousemove', solta); }
+  };
   document.addEventListener('mousemove', solta);
 }
-$dir.querySelector('.dir-abrir').addEventListener('mouseenter', () => { if (!travaEspia) espiar(true); });
+/* qualquer ponto da barra recolhida abre o painel por cima do chat */
+$dir.querySelector('.dir-trilho').addEventListener('mouseenter', () => { if (!travaEspia) espiar(true); });
 $dir.addEventListener('mouseleave', () => espiar(false));
 $painel.addEventListener('mouseenter', () => { if (S.espiando) espiar(true); });
 /* trilhas da Central de Treinamentos: vídeos ligados ao assunto e à tela do atendimento */
@@ -804,9 +824,9 @@ function renderDir() {
       <h4 class="sec-tit">${IC.prot} Atendimento</h4>
       <dl class="at-dados">
         <div><dt>Protocolo</dt><dd><b class="num">${c.prot}</b><button class="bt-copiar" data-copiar="${c.prot}" data-tip="Copiar protocolo">${fa('copy', 'far')}</button></dd></div>
-        <div><dt>Ticket vinculado</dt><dd><a href="#" data-acao="abrir-ticket" class="lk num">#${c.ticket} ${fa('external-link-alt')}</a></dd></div>
+        <div><dt>Ticket vinculado</dt><dd class="num">#${c.ticket}</dd></div>
         <div><dt>Módulo</dt><dd><span class="tag-mod">${c.mod}</span> ${esc(c.modNome)}</dd></div>
-        <div><dt>Tela</dt><dd>${c.tela} <a href="#" class="lk" data-acao="abrir-tela">Abrir ${fa('external-link-alt')}</a></dd></div>
+        <div><dt>Tela</dt><dd>${c.tela}</dd></div>
         <div><dt>Status</dt><dd><span class="selo ${c.dono === 'fila' ? 'at' : 'ok'}"><i class="pt"></i>${c.dono === 'fila' ? 'Na fila' : 'Em andamento'}</span></dd></div>
         <div><dt>Início</dt><dd class="num">${c.ini || hm(seg(c.ini || '14:35'))} · <span data-relogio-total="${c.id}">${tempo(agora() - seg(c.ini))}</span></dd></div>
       </dl>
@@ -897,9 +917,10 @@ function pausar() {
   else { c.pausado = agora(); c.msgs.push({ de: 'e', s: agora(), tx: 'Você pausou a contagem do tempo', ico: 'pause' }); }
   renderChat(); renderLista();
 }
-function copiar(tx, rot = 'Copiado') {
-  try { navigator.clipboard.writeText(tx); } catch {}
-  toast(`${fa('check')} ${rot}`, { curto: true });
+function copiar(tx, rot = 'Copiado', bt) {
+  try { navigator.clipboard.writeText(tx).catch(() => {}); } catch {}
+  /* sem janela de aviso: o ícone vira um ✓ por um instante */
+  if (bt) { const i = bt.querySelector('i'); if (i) { const c = i.className; i.className = 'fas fa-check'; bt.classList.add('copiado'); setTimeout(() => { i.className = c; bt.classList.remove('copiado'); }, 1200); } }
 }
 
 /* título do atendimento: sugerido pelo ViCenti na triagem, o analista pode reescrever.
@@ -1117,16 +1138,8 @@ function modalAtalhos() {
 }
 
 /* --------------------------------- avisos --------------------------------- */
-function toast(html, { abrir, curto } = {}) {
-  const $t = RAIZ.querySelector('#toasts');
-  const el = document.createElement('div');
-  el.className = 'at-toast' + (abrir ? ' clicavel' : '');
-  el.innerHTML = `<span>${html}</span>${abrir ? '<button>Abrir</button>' : ''}`;
-  if (abrir) el.addEventListener('click', () => { selecionar(abrir); el.remove(); });
-  $t.appendChild(el);
-  requestAnimationFrame(() => el.classList.add('on'));
-  setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 250); }, curto ? 1600 : abrir ? 6500 : 3800);
-}
+/* esta tela não mostra janelas de notificação: os avisos ficam nos próprios elementos (contadores, ícones) */
+function toast() { /* sem janelas suspensas */ }
 const TITULO = document.title;
 let pisca = null;
 function piscarTitulo(c) {
@@ -1144,7 +1157,7 @@ RAIZ.addEventListener('click', e => {
   const assumirBt = t.closest('[data-assumir]');
   if (assumirBt) { e.stopPropagation(); assumir(assumirBt.dataset.assumir); return; }
   const cp = t.closest('[data-copiar]');
-  if (cp) { copiar(cp.dataset.copiar); return; }
+  if (cp) { copiar(cp.dataset.copiar, 'Copiado', cp); return; }
   const gbt = t.closest('[data-grupo-bt]');
   if (gbt) {
     const k = gbt.dataset.grupoBt, g = gbt.closest('.grupo-k'), rec = !g.classList.contains('recolhido');
@@ -1159,7 +1172,7 @@ RAIZ.addEventListener('click', e => {
   const aba = t.closest('[data-aba]');
   if (aba) { S.aba = aba.dataset.aba; renderLista(); return; }
   const cpm = t.closest('[data-copiar-msg]');
-  if (cpm) { copiar(atual().msgs[+cpm.dataset.copiarMsg].tx || '', 'Mensagem copiada'); return; }
+  if (cpm) { copiar(atual().msgs[+cpm.dataset.copiarMsg].tx || '', 'Mensagem copiada', cpm); return; }
   const rsp = t.closest('[data-responder]');
   if (rsp) { const c = atual(), m = c.msgs[+rsp.dataset.responder]; S.respondendo = { autor: m.de === 'c' ? doisNomes(c.nome) : 'você', tx: (m.tx || 'imagem').slice(0, 140) }; S.modo = 'resp'; pintarModo(); pintarCita(); $ta.focus(); return; }
   const img = t.closest('[data-img]');
@@ -1175,6 +1188,7 @@ RAIZ.addEventListener('click', e => {
     case 'ver-fila': S.aba = 'fila'; renderLista(); break;
     case 'proximo': { const p = ordemMeus()[0]; if (p) selecionar(p.c.id); break; }
     case 'recolher-dir': clearTimeout(tEspia); travarEspiar(); S.direita = false; S.espiando = false; $dica.classList.remove('on'); pintarDir(); break;
+    case 'ir-sec': irParaSecao(+a.dataset.sec); break;
     case 'fixar-dir': clearTimeout(tEspia); S.direita = true; S.espiando = false; $dica.classList.remove('on'); pintarDir(); break;
     case 'triagem': { const s = RAIZ.querySelector('#triagem'); const ab = s.classList.toggle('aberta'); a.setAttribute('aria-expanded', ab); a.querySelector('span').textContent = ab ? 'Ocultar a conversa com o ViCenti' : 'Ver a conversa com o ViCenti'; break; }
     case 'pausar': pausar(); break;
@@ -1191,10 +1205,8 @@ RAIZ.addEventListener('click', e => {
     case 'sem-cita': S.respondendo = null; pintarCita(); $ta.focus(); break;
     case 'sem-anexo': S.anexos.splice(+a.dataset.i, 1); pintarAnexo(); break;
     case 'ir-fim': { const r = RAIZ.querySelector('#rolo'); r.scrollTo({ top: r.scrollHeight, behavior: 'smooth' }); break; }
-    case 'copiar-resumo': copiar(`Problema: ${c.resumo.prob}\nJá feito: ${c.resumo.feito}\nPróximo passo: ${c.resumo.prox}`, 'Resumo copiado'); break;
+    case 'copiar-resumo': copiar(`Problema: ${c.resumo.prob}\nJá feito: ${c.resumo.feito}\nPróximo passo: ${c.resumo.prox}`, 'Resumo copiado', a); break;
     case 'recarregar-resumo': { a.classList.add('girando'); setTimeout(() => { a.classList.remove('girando'); renderDir(); toast(`${ICO_VICENTI} Resumo atualizado com as últimas mensagens.`, { curto: true }); }, 900); break; }
-    case 'abrir-tela': e.preventDefault(); toast(`${fa('external-link-alt')} Abriria a ${c.tela} no ERP, na base de ${esc(c.carteira)}.`); break;
-    case 'abrir-ticket': e.preventDefault(); toast(`${fa('external-link-alt')} Abriria o ticket #${c.ticket} na TK001.`); break;
     case 'historico': toast(`${fa('history')} Abriria a conversa do atendimento anterior.`); break;
     case 'video': toast(`${fa('play-circle')} Abriria o vídeo na Central de Treinamentos.`); break;
     case 'enviar-video': {

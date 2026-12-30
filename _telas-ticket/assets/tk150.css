@@ -697,3 +697,18 @@ html[data-tema="escuro"] .at-card.sel .c1 { background: #3C521A; }
 /* na mensagem enviada, as imagens lado a lado */
 .m-fotos.varias { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; max-width: 420px; margin: 2px 0 8px; }
 .m-fotos.varias .m-foto { width: 100%; height: 96px; object-fit: cover; margin: 0; }
+
+/* ícones da barra recolhida: cada um leva à sua seção do painel */
+button.tr-ic { border: 0; background: none; border-radius: 8px; cursor: pointer; padding: 0; transition: background .15s, color .15s; }
+button.tr-ic:hover { background: var(--hover); color: var(--tx2); }
+button.tr-ic.vc:hover { color: var(--vc); }
+.dir-rec .at-dir.espiando button.tr-ic.on { background: var(--v1); color: var(--v-esc); }
+.dir-rec .at-dir.espiando button.tr-ic.vc.on { color: var(--vc); }
+.dir-sec.ancorada { animation: ancora 1.2s ease; }
+@keyframes ancora { 0%, 35% { background: var(--v1); } 100% { background: transparent; } }
+/* o painel desliza por baixo da barra: um clique rápido nos ícones nunca cai nele */
+.dir-rec .dir-trilho { position: relative; z-index: 2; background: var(--card); }
+/* folga no fim do painel aberto por cima do chat, para as últimas seções também chegarem ao topo */
+.dir-rec .dir-painel::after { content: ''; display: block; height: 70%; }
+/* retorno do copiar no próprio ícone (a tela não usa janelas de aviso) */
+.tk .copiado, .tk .copiado i { color: var(--v5) !important; }
