@@ -36,6 +36,7 @@ const EU = { nome: 'Carla Mendes', u: 'carla.mendes', equipe: 'Equipe 03' };
 const META_RESPOSTA = 120;    // 2 min: meta da 1ª resposta do suporte
 const ALERTA_RESPOSTA = 300;  // 5 min: espera já ruim
 const INATIVO = 15 * 60;      // 15 min sem o cliente responder: inativo
+const FIM_INATIVO = 40 * 60;  // a finalização por inatividade só libera com 40 min sem resposta do cliente
 
 /* print fictício de uma tela do ERP, para as mensagens com imagem */
 function printSVG(tela = 'FP001', destaque = 2) {
@@ -186,7 +187,7 @@ const CONVERSAS = [
     resumo: {
       prob: 'O JSON do Colare de novembro é gerado sem o bloco de empenhos.',
       feito: 'Identificado o parâmetro "Incluir empenhos" desmarcado na PC001 > Configurações. Cliente orientado a marcar e gerar de novo.',
-      prox: 'Cliente sem resposta há mais de 15 min: cobrar o retorno ou finalizar por inatividade.',
+      prox: 'Cliente sem resposta há mais de 15 min: cobrar o retorno. A finalização por inatividade libera aos 40 min.',
     },
     classe: 'Investigação',
     hist: [],
@@ -1053,9 +1054,12 @@ const modalAberto = () => RAIZ.querySelector('.at-modal-fundo');
 
 function modalFinalizar() {
   const c = atual();
-  const inativo = situacao(c).tipo === 'inativo';
+  const st = situacao(c);
+  const parado = st.tipo === 'inativo' ? agora() - st.desde : 0;
+  const inativo = parado >= FIM_INATIVO;
   const pre = inativo ? 'inativo' : 'finalizado';
-  const sugere = c.agradeceu ? 'O cliente agradeceu e confirmou a solução.' : inativo ? 'O cliente está sem responder há mais de 15 minutos.' : '';
+  const sugere = c.agradeceu ? 'O cliente agradeceu e confirmou a solução.' : inativo ? 'O cliente está sem responder há mais de 40 minutos.' : '';
+  const falta = parado ? Math.ceil((FIM_INATIVO - parado) / 60) : 0;
   const op = (v, ic, t, d, dis) => `<label class="opcao ${dis ? 'dis' : ''}"><input type="radio" name="fim" value="${v}" ${v === pre ? 'checked' : ''} ${dis ? 'disabled' : ''}>
     <span class="op-ic">${fa(ic)}</span><span class="op-tx"><b>${t}</b><small>${d}</small></span>${v === pre && sugere ? `<span class="op-sug">${ICO_VICENTI} sugerido</span>` : ''}</label>`;
   const el = modal({
@@ -1066,7 +1070,8 @@ function modalFinalizar() {
       <div class="opcoes">
         ${op('finalizado', 'check-circle', 'Finalizado', 'Encerra o chat e o ticket. Use quando a dúvida foi resolvida.')}
         ${op('andamento', 'spinner', 'Em andamento', 'Encerra o chat e mantém o ticket em andamento na sua fila. Use quando ainda há trabalho a fazer.')}
-        ${op('inativo', 'user-clock', 'Finalizar por inatividade', inativo ? 'Encerra o chat e o ticket porque o cliente não respondeu.' : 'Disponível depois de 15 minutos sem resposta do cliente.', !inativo)}
+        ${op('assunto', 'random', 'Finalizado por assunto', 'Encerra este protocolo e abre um novo, na mesma conversa, para o novo assunto que o cliente trouxe.')}
+        ${op('inativo', 'user-clock', 'Finalizar por inatividade', inativo ? 'Encerra o chat e o ticket porque o cliente não respondeu.' : `Disponível depois de 40 minutos sem resposta do cliente${falta > 0 ? ` · faltam ${falta} min` : ''}.`, !inativo)}
       </div>
       <label class="campo"><span>Classificação do assunto <em class="sug-ic-tx">${ICO_VICENTI} sugerida pelo Vicenti</em></span>
         <select id="fim-classe">${CLASSES.map(k => `<option ${k === c.classe ? 'selected' : ''}>${k}</option>`).join('')}</select>
@@ -1081,9 +1086,26 @@ function modalFinalizar() {
     const cls = el.querySelector('#fim-classe').value;
     el.fechar();
     S.feitos++;
+    if (v === 'assunto') return novoAssunto(c, cls);
     const txt = { finalizado: 'finalizado: chat e ticket encerrados', andamento: 'encerrado: o ticket continua em andamento', inativo: 'finalizado por inatividade' }[v];
     sair(c, `${fa('check-circle')} Atendimento de <b>${esc(doisNomes(c.nome))}</b> ${txt} · ${cls}.`);
   });
+}
+
+/* finalizado por assunto: o protocolo atual fecha e a conversa segue com o cliente num protocolo novo */
+function novoAssunto(c, cls) {
+  const prot = String(Math.max(...CONVERSAS.map(x => +x.prot)) + 1);
+  const n = { ...c, id: 'n' + prot, prot, ticket: prot, assunto: 'Novo assunto', ini: hm(agora()), ord: ++S.ordAt,
+    tri: [], triResumo: `Novo assunto de ${primeiro(c.nome)}, aberto ao finalizar o protocolo ${c.prot} (${c.assunto}).`,
+    msgs: [{ de: 'e', s: agora(), tx: `Protocolo ${c.prot} finalizado por assunto · ${cls}`, ico: 'check-circle' },
+           { de: 'e', s: agora(), tx: `Novo protocolo ${prot} aberto para o novo assunto`, ico: 'random' }],
+    sug: '', resp: [], full: false, agradeceu: false, pausado: null,
+    resumo: { prob: 'Novo assunto ainda não descrito pelo cliente.', feito: `Protocolo anterior (${c.prot}) finalizado: ${c.assunto}.`, prox: 'Pergunte ao cliente qual é a nova dúvida e dê um título ao atendimento.' },
+    hist: [{ d: '29/12', tx: c.assunto, st: 'Resolvido', an: 'você' }, ...(c.hist || [])], artigos: [] };
+  CONVERSAS.splice(CONVERSAS.indexOf(c), 1, n);
+  delete S.rascunhos[c.id];
+  S.sel = n.id; S.aba = 'meus';
+  renderEsqDia(); renderLista(); renderChat();
 }
 
 /* transferir: o analista não escolhe para quem; o atendimento volta para a aba Disponíveis */
