@@ -1044,7 +1044,7 @@ function modalFinalizar() {
   const op = (v, ic, t, d, dis) => `<label class="opcao ${dis ? 'dis' : ''}"><input type="radio" name="fim" value="${v}" ${v === pre ? 'checked' : ''} ${dis ? 'disabled' : ''}>
     <span class="op-ic">${fa(ic)}</span><span class="op-tx"><b>${t}</b><small>${d}</small></span>${v === pre && sugere ? `<span class="op-sug">${ICO_VICENTI} sugerido</span>` : ''}</label>`;
   const el = modal({
-    cls: 'm-fim', tit: 'Finalizar atendimento', sub: `${esc(c.nome)} · protocolo ${c.prot}`,
+    cls: 'm-fim', tit: 'Finalizar atendimento',
     corpo: `
       ${sugere ? `<div class="m-sug">${ICO_VICENTI}<span><b>ViCenti:</b> ${sugere}</span></div>` : ''}
       <p class="m-perg">Como você quer encerrar este atendimento?</p>

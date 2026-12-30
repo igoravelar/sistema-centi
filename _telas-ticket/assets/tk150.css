@@ -493,6 +493,9 @@ html[data-tema="escuro"] .sec-tit { background: #30332C; }
 .at-modal h2 { margin: 0; font-size: 17px; font-weight: 800; }
 .at-modal > header small { color: var(--tx2); font-size: 12.5px; }
 .m-corpo { padding: 4px 22px 18px; overflow-y: auto; }
+/* finalizar: título com linha divisória, sem subtítulo */
+.m-fim > header { align-items: center; padding: 14px 18px 14px 22px; border-bottom: 1px solid var(--bd2); }
+.m-fim .m-corpo { padding-top: 16px; }
 .at-modal > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--bd2); }
 .m-sug { display: flex; align-items: center; gap: 9px; padding: 10px 12px; margin-bottom: 14px; border-radius: 10px; background: var(--b-vc); color: var(--tx); font-size: 12.5px; }
 .m-sug .ico-vc { color: var(--vc); font-size: 16px; }
